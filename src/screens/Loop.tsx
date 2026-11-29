@@ -44,8 +44,8 @@ type Trial = {
 }
 
 const UNDO_MS = 5000
-// Predicted cards on each page. "Something else" is the fifth card, and it starts with the next page of predictions,
-// so a near miss costs one more select and no trip through a group.
+// Predicted cards on the home screen. "Something else" is the fifth card. It shows the groups first, so a full miss stays short,
+// and then the next 4 predictions, so a near miss costs one more select and no trip through a group.
 const SHOWN = 4
 
 // "Something else" groups every valid action. Help has its own item in every cycle.
@@ -264,8 +264,8 @@ export function Loop({
         ]
       case 'categories':
         return [
-          ...cards(SHOWN, 2 * SHOWN),
           ...categoryItems,
+          ...cards(SHOWN, 2 * SHOWN),
           { label: 'Preferences', run: () => go({ kind: 'prefs' }) },
           helpItem,
           { label: 'Back', run: home },
@@ -283,7 +283,7 @@ export function Loop({
         ]
       case 'say':
         return [
-          ...[...settings.phrases.map((p) => p.trim()).filter(Boolean), ...SAY].map((p) => ({ label: p, run: () => sayAloud(p), speaks: true })),
+          ...[...new Set([...settings.phrases.map((p) => p.trim()).filter(Boolean), ...SAY])].map((p) => ({ label: p, run: () => sayAloud(p), speaks: true })),
           { label: 'Write my own', run: () => go({ kind: 'typing', text: '', row: null }) },
           { label: 'Back', run: home },
         ]
@@ -307,7 +307,7 @@ export function Loop({
         const keys = keyItems(layer.text, layer.row, set, done)
         if (layer.row !== null) return keys
         return [
-          ...(words.length ? [{ label: words.join(' '), run: () => set(layer.text, 'words') }] : []),
+          ...(words.length ? [{ label: words.join(' · '), run: () => set(layer.text, 'words') }] : []),
           ...keys,
           { label: 'Cancel', run: cancel },
         ]

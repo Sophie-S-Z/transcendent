@@ -73,7 +73,7 @@ function make(app: AppName, verb: Verb, target: string, label: string, opts: Par
 }
 
 /** A short label that names the sender of an invitation: "Read Dana Lee's invite: Team lunch". */
-const readLabel = (m: Mail) => (m.invite ? `Read ${m.from}'s invite: ${m.invite.title}` : `Read: ${m.subject}`)
+const readLabel = (m: Mail) => (m.invite ? `Read ${m.from}’s invite: ${m.invite.title}` : `Read: ${m.subject}`)
 
 export const helpAction = make('messages', 'help', CAREGIVER, 'Call for help', { reversible: false })
 

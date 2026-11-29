@@ -10,8 +10,8 @@ const STEP_MS = 300
 const ROWS = [['␣', 'e', 't', 'a', '⌫', '✓'], ['o', 'i', 'n', 's', 'h', 'r'], ['d', 'l', 'c', 'u', 'm', 'w'], ['f', 'g', 'y', 'p', 'b', 'v'], ['k', 'j', 'x', 'q', 'z'], ['.', ',', '?']]
 const T = (text) => ({ text }) // a text to type
 
-const LUNCH = "Read Dana Lee's invite: Team lunch"
-const BOOK = "Read Ana Ruiz's invite: Book club"
+const LUNCH = 'Read Dana Lee’s invite: Team lunch'
+const BOOK = 'Read Ana Ruiz’s invite: Book club'
 const PATHS = {
   tier0: {
     1: [LUNCH, 'Accept invitation', 'Confirm: Accept invitation'],
@@ -72,7 +72,7 @@ async function type(text) {
   for (const word of text.split(' ')) {
     for (let i = 0; i <= word.length; i++) {
       const row = await wordRow()
-      if (row?.split(' ').includes(word)) {
+      if (row?.split(' · ').includes(word)) {
         await choose(row)
         await choose(word)
         typed += `${word} `
