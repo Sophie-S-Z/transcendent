@@ -2,7 +2,7 @@
 
 Transcendent lets a person finish computer tasks with one signal. The signal is a held blink or a press of any key or switch. The app predicts the next full action, and the user confirms it with one signal.
 
-All processing occurs in the browser. No camera frame and no workspace content leaves the device. There is no server and no account. The build adds a Content Security Policy that allows scripts from the site only, and network requests only to the Tier 1 model hosts.
+All processing occurs in the browser. No camera frame and no workspace content leaves the device. There is no server and no account. The build adds a Content Security Policy that allows scripts from the site only, and network requests only to the Tier 1 model hosts and to ntfy.sh for the optional phone alert.
 
 Live app: https://sophie-s-z.github.io/transcendent/
 
@@ -15,6 +15,8 @@ Live app: https://sophie-s-z.github.io/transcendent/
 5. Free text uses three complete drafts, then next-word suggestions, then a row-column scanning keyboard with the most frequent letters first (`src/text/entry.ts`).
 
 While the eyes are closed, the highlight stays on the item that the user saw. A close in the first 300 ms of an item takes the item before it, because people react late to a moving light. When the hold time ends, a two-note chime sounds and the voice of the browser says the label, so the user knows the result before they open their eyes (`src/input/useScan.ts`, `src/ui/sound.ts`).
+
+"Call for help" can also alert a phone. On the setup screen, "Pair a phone" makes a random ntfy topic and shows it as a QR code. The caregiver installs the free ntfy app, scans the code, and allows alerts. After that, each confirmed "Call for help" sends the help text to the phone as an urgent alert, and the message also goes to the caregiver chat. Only the help text leaves the device, and test sessions send no alert (`src/core/alert.ts`).
 
 A held blink comes from the MediaPipe Face Landmarker eye-blink scores. A calibration of about 16 seconds (natural blinks, a look down at the keyboard, and one held blink) sets the threshold above the look-down level and sets the hold time. A 1-minute reading test checks for false selects and raises the hold time if a natural blink came close to it (`src/input/blink.ts`).
 
