@@ -1,6 +1,6 @@
 // The setup screen for the caregiver. It uses the mouse.
 import type { ReactNode } from 'react'
-import { GRACE_MAX_MS, PHRASES_MAX, STEP_MAX_MS, STEP_MIN_MS, THEMES, type Settings } from '../settings'
+import { GRACE_MAX_MS, PHRASES_MAX, STEP_MAX_MS, STEP_MIN_MS, TEXT_SIZES, THEMES, type Settings } from '../settings'
 import { loadLog, MODE_HINT, MODE_LABEL, type Mode } from '../eval/log'
 import { scenarioById, SCENARIOS } from '../eval/scenarios'
 import { ChromeMark } from '../ui/Shaders'
@@ -125,10 +125,7 @@ export function Setup({ settings, onChange, onNext }: { settings: Settings; onCh
             label="Text size"
             name="text"
             value={settings.textSize}
-            options={[
-              ['large', 'Large'],
-              ['xl', 'Extra large'],
-            ]}
+            options={TEXT_SIZES}
             onChange={(textSize) => set({ textSize })}
           />
           <Choice

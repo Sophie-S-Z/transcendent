@@ -39,15 +39,11 @@
   --text-title--line-height: 1.1;
   --text-hero: clamp(2rem, 1rem + 5vw, 4rem);
   --text-hero--line-height: 1.05;
-  --text-display: clamp(2rem, 1rem + 5vw, 4rem);
-  --text-display--line-height: 1.1;
 
   --radius-outer: 32px;
   --radius-inner: 20px;
-  --radius-item: 20px;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
 }
 
 :root {
@@ -55,14 +51,11 @@
   --space-2: 16px;
   --space-3: 24px;
   --space-4: 40px;
-  --space-5: 64px;
 
   --dur-micro: 120ms;
   --dur-small: 180ms;
   --dur-medium: 240ms;
   --dur-large: 300ms;
-  /* Exits take about 80% of the entrance. */
-  --dur-exit: 190ms;
   --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-exit: cubic-bezier(0.55, 0, 1, 0.45);
 
@@ -349,7 +342,7 @@ input[type='range'] {
 .card[data-large] {
   min-height: 12rem;
   padding: var(--space-3) var(--space-4);
-  font-size: var(--text-display);
+  font-size: var(--text-hero);
   line-height: 1.05;
   font-weight: 700;
   letter-spacing: -0.035em;

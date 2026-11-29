@@ -10,6 +10,10 @@ export const THEMES: [Theme, string][] = [
   ['contrast', 'High contrast'],
 ]
 export type TextSize = 'large' | 'xl'
+export const TEXT_SIZES: [TextSize, string][] = [
+  ['large', 'Large'],
+  ['xl', 'Extra large'],
+]
 export type HighlightStyle = 'fill' | 'outline'
 
 export type Settings = {
