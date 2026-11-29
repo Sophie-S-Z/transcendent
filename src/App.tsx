@@ -21,7 +21,7 @@ export default function App() {
     const d = document.documentElement.dataset
     d.theme = theme
     d.text = textSize
-    d.highlight = highlight
+    d.highlightStyle = highlight
   }, [theme, textSize, highlight])
 
   const page = (() => {

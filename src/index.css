@@ -267,6 +267,11 @@ input[type='range'] {
   min-height: 4rem;
   padding: var(--space-1) var(--space-2);
 }
+@media (width < 40rem) {
+  .card[data-large] {
+    padding-inline: var(--space-3);
+  }
+}
 /* "Call for help": a short ember bar at the left edge. */
 .card[data-urgent]::before {
   content: '';
@@ -294,16 +299,16 @@ input[type='range'] {
   border-color: var(--color-accent);
   box-shadow: 0 0 0 4px var(--color-accent);
 }
-html[data-highlight='outline'] .card[data-highlight] {
+html[data-highlight-style='outline'] .card[data-highlight] {
   background: var(--color-surface);
   color: var(--color-ink);
   border-color: var(--color-accent);
   box-shadow: 0 0 0 4px var(--color-accent);
 }
-html[data-highlight='outline'] .card-eye {
+html[data-highlight-style='outline'] .card-eye {
   --mark: var(--color-accent);
 }
-html[data-highlight='outline'] .card[data-highlight][data-closed] {
+html[data-highlight-style='outline'] .card[data-highlight][data-closed] {
   background: color-mix(in oklch, var(--color-surface), var(--color-accent) 16%);
 }
 
@@ -318,6 +323,14 @@ html[data-highlight='outline'] .card[data-highlight][data-closed] {
   opacity: 0.45;
   transform-origin: left;
   animation: drain linear both;
+}
+.card[data-large] .card-time {
+  inset-inline: var(--space-4);
+}
+@media (width < 40rem) {
+  .card[data-large] .card-time {
+    inset-inline: var(--space-3);
+  }
 }
 @keyframes drain {
   from {

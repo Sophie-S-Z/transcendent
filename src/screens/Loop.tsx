@@ -344,7 +344,7 @@ export function Loop({
           <WorkspaceView ws={ws} />
         </section>
 
-        <section className="flex flex-col gap-5">
+        <section className="order-first flex flex-col gap-5 lg:order-none">
           <h2 className="text-lg text-muted">{thinking ? 'Thinking' : title}</h2>
           {layer.kind === 'typing' && (
             <p className="min-h-20 rounded-[14px] border border-line bg-bg/60 px-5 py-4 font-mono text-2xl">{layer.text || ' '}▌</p>
@@ -359,7 +359,7 @@ export function Loop({
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-4 xl:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {items.map((it, i) => (
                 <div
                   key={`${version}-${i}`}
