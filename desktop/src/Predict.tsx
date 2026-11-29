@@ -2,7 +2,7 @@
 // One held blink runs the highlighted item. The reader lists the valid controls. The ranker only orders that list.
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { rankTier0 } from '../../src/core/actions'
-import { toCsv } from '../../src/core/csv'
+import { downloadCsv, toCsv } from '../../src/core/csv'
 import type { BlinkConfig } from '../../src/input/blink'
 import { useScan, useScanTimer } from '../../src/input/useScan'
 import { useSignal } from '../../src/input/useSignal'
@@ -180,13 +180,7 @@ export function Predict({ blink }: { blink: BlinkConfig }) {
   // The highlight moves every 1.2 s.
   useScanTimer(scan, items.length, STEP_MS, layer.kind === 'paused' || paused)
 
-  const exportCsv = () => {
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([toCsv(['time', 'app', 'label', 'risk'], log.map((r) => [r.time, r.app, r.label, r.risk]))], { type: 'text/csv' }))
-    a.download = 'transcendent-log.csv'
-    a.click()
-    URL.revokeObjectURL(a.href)
-  }
+  const exportCsv = () => downloadCsv(toCsv(['time', 'app', 'label', 'risk'], log.map((r) => [r.time, r.app, r.label, r.risk])))
 
   const title = {
     home: 'Next action',
