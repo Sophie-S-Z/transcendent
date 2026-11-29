@@ -36,7 +36,7 @@ jobs:
         working-directory: desktop/src-tauri
       - run: cargo test
         working-directory: desktop/src-tauri
-      - run: npx --yes @tauri-apps/cli@2.12.4 build
+      - run: npx --yes @tauri-apps/cli@2.12.4 build --bundles msi,nsis
         working-directory: desktop
       - uses: actions/upload-artifact@v4
         with:
@@ -44,3 +44,31 @@ jobs:
           path: |
             desktop/src-tauri/target/release/bundle/msi/*.msi
             desktop/src-tauri/target/release/bundle/nsis/*.exe
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:desktop
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+      - run: cargo clippy --all-targets -- -D warnings
+        working-directory: desktop/src-tauri
+      - run: cargo test
+        working-directory: desktop/src-tauri
+      # The DMG is for the runner's chip (Apple silicon) and has no signature.
+      - run: npx --yes @tauri-apps/cli@2.12.4 build --bundles dmg
+        working-directory: desktop
+      - uses: actions/upload-artifact@v4
+        with:
+          name: transcendent-switch-macos
+          path: desktop/src-tauri/target/release/bundle/dmg/*.dmg
