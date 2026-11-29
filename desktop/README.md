@@ -19,13 +19,7 @@ The app uses the camera on your computer. No camera frame and no app content lea
 
 ## Install on Windows
 
-1. Open the "Desktop app" workflow run in GitHub Actions.
-2. Download the artifact "transcendent-switch-windows".
-3. Extract the ZIP file.
-4. Open the `.msi` file or the `-setup.exe` file.
-5. The app has no signature, so Windows SmartScreen shows a warning. Select "More info".
-6. Select "Run anyway".
-7. Complete the installer.
+Follow [Install on Windows](../README.md#install-on-windows) in the main README.
 
 ## Allow the camera
 
@@ -125,7 +119,7 @@ Do not test Predict mode with a person with a motor impairment yet. First get fe
 
 ## Build
 
-The workflow `.github/workflows/desktop.yml` builds the Windows installers and the macOS disk image. To build on a Windows computer:
+The "Apps" workflow (`.github/workflows/desktop.yml`) builds the Windows installers and the macOS disk image. To build on a Windows computer:
 
 ```sh
 npm ci
@@ -148,14 +142,7 @@ Predict mode does not read macOS apps. The macOS Accessibility reader is not bui
 
 ### Install on macOS
 
-1. Open the "Desktop app" workflow run in GitHub Actions.
-2. Download the artifact "transcendent-switch-macos".
-3. Extract the ZIP file and open the `.dmg` file.
-4. Drag Transcendent Switch to the Applications folder.
-5. The app has no signature, so macOS blocks it. In Applications, right-click Transcendent Switch and select "Open". Then select "Open" again.
-6. If macOS still blocks the app, open System Settings > Privacy & Security. Find the message about Transcendent Switch and select "Open Anyway".
-
-The workflow builds the app for the chip of the GitHub runner, which is Apple silicon. An Intel Mac cannot run this build.
+Follow [Install on macOS](../README.md#install-on-macos) in the main README. The app runs on Apple silicon only.
 
 ### Allow the camera on macOS
 
