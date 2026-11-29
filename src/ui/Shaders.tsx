@@ -49,7 +49,7 @@ export function ChromeMark({ size, live }: { size: number; live: boolean }) {
   )
 }
 
-const LOADER: Record<Theme, string> = { pine: '#7ff0c0', daylight: '#5b3fc4', contrast: '#ffe600' }
+const LOADER: Record<Theme, string> = { pine: '#7ff0c0', daylight: '#5b3fc4', contrast: '#3af1e9' }
 
 /** A small dithered loader, for the camera start and the model wait. It takes the accent of the theme on <html>. */
 export function DitherLoader({ size = 40 }: { size?: number }) {

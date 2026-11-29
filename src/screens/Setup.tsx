@@ -64,8 +64,11 @@ export function Setup({ settings, onChange, onNext }: { settings: Settings; onCh
           </label>
           {settings.camera && (
             <div className={`${row} flex-wrap`}>
-              <span>
-                Hold time <span className="text-muted">{(settings.blink.holdMs / 1000).toFixed(2)} s</span>
+              <span className="flex flex-col gap-1">
+                <span>
+                  Hold time <span className="text-muted">{(settings.blink.holdMs / 1000).toFixed(2)} s</span>
+                </span>
+                <span className="text-base text-muted">Close your eyes this long to choose. Normal blinks are shorter, so they do nothing.</span>
               </span>
               <button className="btn btn-ghost" onClick={() => onNext('calibrate')}>
                 Calibrate my blink
@@ -80,9 +83,11 @@ export function Setup({ settings, onChange, onNext }: { settings: Settings; onCh
             <Field label="Caregiver’s first name" value={settings.caregiverName} onChange={(caregiverName) => set({ caregiverName })} />
           </div>
           <div role="group" aria-labelledby="phrases-label" className="flex flex-col gap-3 py-4">
-            <span id="phrases-label">
-              My phrases <span className="text-base text-muted">They come first when you reply. Up to {PHRASES_MAX}.</span>
-            </span>
+            <span id="phrases-label">My phrases</span>
+            <p id="phrases-note" className="-mt-1 text-base text-muted">
+              Write up to {PHRASES_MAX} things you say often. When you answer your caregiver’s message, these replies come first,
+              so one blink sends them.
+            </p>
             {phrases.map((p, i) => (
               <input
                 key={i}
@@ -90,6 +95,7 @@ export function Setup({ settings, onChange, onNext }: { settings: Settings; onCh
                 onChange={(e) => setPhrase(i, e.target.value)}
                 placeholder={PLACEHOLDERS[i]}
                 aria-label={`Phrase ${i + 1}`}
+                aria-describedby="phrases-note"
                 className="field"
               />
             ))}
@@ -151,13 +157,28 @@ export function Setup({ settings, onChange, onNext }: { settings: Settings; onCh
             onChange={(graceMs) => set({ graceMs })}
             note="A blink just after the highlight moves on still picks the card before it."
           />
-          <Toggle label="Speak what I pick" checked={settings.voice} onChange={(voice) => set({ voice })} />
-          <Toggle label="Read each item aloud" checked={settings.readAloud} onChange={(readAloud) => set({ readAloud })} />
-          <Toggle label="Sounds" checked={settings.sound} onChange={(sound) => set({ sound })} />
+          <Toggle
+            label="Speak what I pick"
+            note="The device says each card you choose out loud."
+            checked={settings.voice}
+            onChange={(voice) => set({ voice })}
+          />
+          <Toggle
+            label="Read each item aloud"
+            note="The device says each card as the highlight reaches it, for users who cannot see the screen well."
+            checked={settings.readAloud}
+            onChange={(readAloud) => set({ readAloud })}
+          />
+          <Toggle label="Sounds" note="A chime when a blink selects, so you know you can open your eyes." checked={settings.sound} onChange={(sound) => set({ sound })} />
         </Group>
 
         <Group>
-          <Toggle label="Test mode" checked={settings.testMode} onChange={(testMode) => set({ testMode })} />
+          <Toggle
+            label="Test mode"
+            note="For research sessions. It shows timed tasks, results, and the model speed test."
+            checked={settings.testMode}
+            onChange={(testMode) => set({ testMode })}
+          />
           {settings.testMode && (
             <div className="flex flex-col gap-4 py-4">
               <div className="flex flex-wrap gap-3">
@@ -226,10 +247,13 @@ function Group({ title, children }: { title?: string; children: ReactNode }) {
   )
 }
 
-function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+function Toggle({ label, note, checked, onChange }: { label: string; note?: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <label className={`${row} cursor-pointer`}>
-      {label}
+      <span className="flex flex-col gap-1">
+        {label}
+        {note && <span className="text-base text-muted">{note}</span>}
+      </span>
       <input type="checkbox" className="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
     </label>
   )

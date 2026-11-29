@@ -477,7 +477,7 @@ function Scan({ tab, origin, settings }: { tab: Tab; origin: string | null; sett
         {layer.kind === 'paused' && <Ring progress={progress} size={56} />}
       </div>
       {layer.kind === 'typing' && (
-        <p className="min-h-16 rounded-[14px] border border-line bg-bg/60 px-4 py-3 font-mono text-xl break-words">{layer.text || ' '}▌</p>
+        <p className="min-h-16 rounded-[14px] border border-line bg-bg/60 px-4 py-3 text-xl break-words">{layer.text || ' '}▌</p>
       )}
       {layer.kind === 'confirm' && layer.text && <p className="text-xl">“{layer.text}”</p>}
       <div className={layer.kind === 'typing' && layer.row !== null ? 'grid grid-cols-3 gap-3' : 'flex flex-col gap-3'}>

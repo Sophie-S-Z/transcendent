@@ -208,7 +208,7 @@ export function Predict({ blink }: { blink: BlinkConfig }) {
       )}
       <h2 className="text-muted">{title}</h2>
       {layer.kind === 'typing' && (
-        <p className="min-h-12 rounded-[14px] border border-line bg-bg/60 px-4 py-2 font-mono text-lg break-words">{layer.text || ' '}▌</p>
+        <p className="min-h-12 rounded-[14px] border border-line bg-bg/60 px-4 py-2 text-lg break-words">{layer.text || ' '}▌</p>
       )}
       {layer.kind === 'confirm' && layer.text && <p className="text-lg">“{layer.text}”</p>}
       <div className={`min-h-0 flex-1 overflow-y-auto ${layer.kind === 'typing' && layer.row !== null ? 'grid auto-rows-min grid-cols-3 gap-2' : 'flex flex-col gap-2'}`}>

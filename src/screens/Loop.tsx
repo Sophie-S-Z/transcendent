@@ -319,7 +319,7 @@ export function Loop({
         {status === 'error' && <span>Camera error: {error}. Use any key.</span>}
         <div className="ml-auto flex items-center gap-6">
           {trial && (
-            <p className="font-mono text-4xl" aria-live="polite">
+            <p className="text-4xl" aria-live="polite">
               {trial.signals} <span className="font-sans text-base text-muted">signals</span>
             </p>
           )}
