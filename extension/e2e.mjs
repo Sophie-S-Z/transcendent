@@ -49,7 +49,7 @@ try {
   // Store rule: the package holds all its code. No model library from the web, and no demo sites.
   const assets = readdirSync(join(dist, 'assets')).filter((f) => f.endsWith('.js')).map((f) => readFileSync(join(dist, 'assets', f), 'utf8'))
   check(!assets.some((js) => js.includes('raw.githubusercontent.com')), 'the extension loads no code from the web')
-  check(readdirSync(dist).sort().join() === 'assets,background.js,content.js,manifest.json,mediapipe,models,permission.html,sidepanel.html', 'the package holds only the extension files')
+  check(readdirSync(dist).sort().join() === 'assets,background.js,content.js,icons,manifest.json,mediapipe,models,permission.html,sidepanel.html', 'the package holds only the extension files')
   const sw = await worker()
   await sw.evaluate(() => chrome.storage.local.set({ settings: { camera: false, stepMs: 600, blink: { threshold: 0.5, holdMs: 500 } } }))
   const site = await context.newPage()
