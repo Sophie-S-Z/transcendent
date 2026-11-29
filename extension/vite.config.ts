@@ -1,5 +1,6 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
+import { cpSync } from 'node:fs'
 import { build, defineConfig, type Plugin } from 'vite'
 
 // Run from the repository root: npm run build:extension. Load extension/dist as an unpacked extension.
@@ -19,7 +20,8 @@ const manifest = {
   content_security_policy: { extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" },
 }
 
-// Writes the manifest, and builds the content script as one classic script, because executeScript cannot load modules.
+// Writes the manifest, copies the MediaPipe files and the face model, and builds the content script as one classic script,
+// because executeScript cannot load modules.
 const extension: Plugin = {
   name: 'extension',
   apply: 'build',
@@ -27,6 +29,7 @@ const extension: Plugin = {
     this.emitFile({ type: 'asset', fileName: 'manifest.json', source: JSON.stringify(manifest, null, 2) })
   },
   async closeBundle() {
+    for (const dir of ['mediapipe', 'models']) cpSync(`public/${dir}`, `${root}/dist/${dir}`, { recursive: true })
     await build({
       configFile: false,
       root,
@@ -41,11 +44,10 @@ const extension: Plugin = {
   },
 }
 
-// The public folder gives the MediaPipe files and the face model. The demo sites come with it, and the extension does not use them.
 export default defineConfig({
   root,
   base: '/',
-  publicDir: '../public',
+  publicDir: false,
   plugins: [react(), tailwindcss(), extension],
   build: {
     outDir: 'dist',
