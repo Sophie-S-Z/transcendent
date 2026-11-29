@@ -6,6 +6,8 @@ All processing occurs in the browser. No camera frame and no workspace content l
 
 Live app: https://sophie-s-z.github.io/transcendent/
 
+Privacy: see the [privacy policy](PRIVACY.md).
+
 New to the app? Read the [Getting Started Guide](GETTING_STARTED.md).
 
 ## How it works
@@ -64,7 +66,7 @@ The extension runs the same loop on real web pages. A page reader lists the visi
 - Each action goes to a log on the device. The log keeps the newest 5,000 actions. The panel can export or delete it.
 - Tier 0 ranks the page actions. The extension has no Tier 1 model, because Chrome Web Store rules forbid code that loads from the web, and WebLLM loads its model library from GitHub. The end-to-end test checks that the package holds no such code.
 
-To load it, run `npm run build:extension`. Open `chrome://extensions`, turn on Developer mode, select "Load unpacked", and select `extension/dist`. The demo sites for the Phase 1 gate are in `public/demo-sites` (mail, video, shop). `npm run test:extension` runs the end-to-end test, which includes hostile pages with hidden and fake buttons.
+To load it, run `npm run build:extension`. Open `chrome://extensions`, turn on Developer mode, select "Load unpacked", and select `extension/dist`. The demo sites for the Phase 1 gate are in `public/demo-sites` (mail, video, shop). `npm run test:extension` runs the end-to-end test, which includes hostile pages with hidden and fake buttons. `extension/STORE.md` has the Chrome Web Store listing and the upload steps.
 
 ## Windows app (Phases 3 and 4)
 
