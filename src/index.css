@@ -2,37 +2,100 @@
 @import '@fontsource-variable/familjen-grotesk/wght.css';
 @import '@fontsource/ibm-plex-mono/400.css';
 
-/* Deep pine and sage mist with one soft amber accent, for long sessions with low glare.
-   The ink is a sage white, not pure white. The amber marks only the held-blink ring and the select pulse. */
+/* The only source of color, type, space, radius, and motion.
+   Three themes. Pine calm is the default and needs no attribute on <html>.
+   Ember marks the highlight, the held blink, and the one primary action. Nothing else is warm. */
 @theme {
-  --color-bg: oklch(0.235 0.024 190);
-  --color-surface: oklch(0.95 0.03 165 / 0.06);
-  --color-line: oklch(0.95 0.03 165 / 0.13);
-  --color-ink: oklch(0.93 0.018 150);
-  --color-muted: oklch(0.77 0.026 170);
-  --color-accent: oklch(0.8 0.115 62);
+  --color-bg: oklch(0.22 0.03 165);
+  --color-surface: oklch(0.27 0.03 165);
+  --color-ink: oklch(0.94 0.02 150);
+  --color-muted: oklch(0.8 0.025 160);
+  --color-line: oklch(1 0 0 / 0.08);
+  /* A stronger edge for controls a mouse clicks. */
+  --color-edge: oklch(1 0 0 / 0.2);
+  --color-accent: oklch(0.76 0.15 45);
+  /* The primary button and its text. */
+  --color-primary: oklch(0.76 0.15 45);
+  --color-on-primary: oklch(0.2 0.03 165);
+  /* The lit card in the fill style, its text, and the held-blink mark on it. */
+  --color-fill: oklch(0.88 0.07 65);
+  --color-on-fill: oklch(0.2 0.03 165);
+  --color-lock: oklch(0.56 0.17 42);
+
   --font-sans: 'Familjen Grotesk Variable', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --radius-item: 14px;
+
+  /* 24, 32, 48 px at the 16 px root. The display size is the top card. */
+  --text-body: 1.5rem;
+  --text-body--line-height: 1.4;
+  --text-heading: 2rem;
+  --text-heading--line-height: 1.1;
+  --text-title: 3rem;
+  --text-title--line-height: 1.1;
+  --text-display: clamp(2rem, 1rem + 5vw, 4rem);
+  --text-display--line-height: 1.1;
+
+  --radius-outer: 28px;
+  --radius-inner: 16px;
+  --radius-item: 16px;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
 }
 
 :root {
-  /* Matte sage stone: a lit top that falls off softly. It marks the one item that a select runs. */
-  --lit: linear-gradient(in oklch 180deg, oklch(0.94 0.028 155), oklch(0.87 0.035 168));
-  --glass-edge: inset 0 1px 0 oklch(0.95 0.03 165 / 0.12);
-  --lift: 0 1px 2px oklch(0.12 0.03 195 / 0.45), 0 18px 40px -18px oklch(0.1 0.04 195 / 0.8);
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 40px;
+  --space-5: 64px;
+
+  --dur-micro: 120ms;
+  --dur-small: 180ms;
+  --dur-medium: 240ms;
+  --dur-large: 300ms;
+  /* Exits take about 80% of the entrance. */
+  --dur-exit: 190ms;
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-exit: cubic-bezier(0.55, 0, 1, 0.45);
+
+  /* The raw palette. The theme blocks and the theme swatches read it. */
+  --pine-page: oklch(0.22 0.03 165);
+  --pine-accent: oklch(0.76 0.15 45);
+  --contrast-page: oklch(0.12 0.02 165);
+  --contrast-accent: oklch(0.82 0.16 60);
+  --daylight-page: oklch(0.96 0.015 90);
+  --daylight-accent: oklch(0.55 0.17 40);
 }
 
-/* A fine dot grid over the backdrop, so the page reads as a material. It fades out toward the edges. */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: radial-gradient(oklch(0.95 0.03 165 / 0.08) 1px, transparent 1.5px) 0 0 / 22px 22px;
-  mask: radial-gradient(ellipse at 50% 40%, black, transparent 75%);
+html[data-theme='contrast'] {
+  --color-bg: var(--contrast-page);
+  --color-surface: oklch(0.2 0.02 165);
+  --color-ink: oklch(0.99 0.01 150);
+  --color-muted: oklch(0.88 0.02 160);
+  --color-line: oklch(1 0 0 / 0.35);
+  --color-edge: oklch(1 0 0 / 0.6);
+  --color-accent: var(--contrast-accent);
+  --color-primary: var(--contrast-accent);
+  --color-on-primary: oklch(0.12 0.02 165);
+  --color-fill: var(--contrast-accent);
+  --color-on-fill: oklch(0.12 0.02 165);
+  --color-lock: oklch(0.12 0.02 165);
+}
+
+html[data-theme='daylight'] {
+  --color-bg: var(--daylight-page);
+  --color-surface: oklch(0.99 0.01 90);
+  --color-ink: oklch(0.24 0.03 165);
+  --color-muted: oklch(0.42 0.03 165);
+  --color-line: oklch(0.2 0.03 165 / 0.1);
+  --color-edge: oklch(0.2 0.03 165 / 0.28);
+  --color-accent: var(--daylight-accent);
+  --color-primary: oklch(0.46 0.15 38);
+  --color-on-primary: oklch(0.99 0.01 90);
+  --color-fill: oklch(0.82 0.11 50);
+  --color-on-fill: oklch(0.24 0.03 165);
+  --color-lock: oklch(0.5 0.17 40);
 }
 
 html {
@@ -40,9 +103,25 @@ html {
   color: var(--color-ink);
   font-family: var(--font-sans);
   font-size: 16px;
-  line-height: 1.45;
+  line-height: 1.4;
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
+  color-scheme: dark;
+}
+html[data-theme='daylight'] {
+  color-scheme: light;
+}
+html[data-text='xl'] {
+  font-size: 20px;
+}
+
+/* A still page. On Pine calm a soft static tint lifts the top a little. */
+body {
+  min-height: 100dvh;
+  background: var(--color-bg);
+}
+html:not([data-theme='contrast'], [data-theme='daylight']) body {
+  background: radial-gradient(ellipse 90% 60% at 50% 0%, oklch(0.26 0.035 165), transparent) fixed, var(--color-bg);
 }
 
 h1,
@@ -54,140 +133,255 @@ h2 {
   text-underline-offset: 0.2em;
 }
 
+/* The primary action, in ember. */
 @utility lit {
-  background: var(--lit);
-  color: oklch(0.22 0.03 190);
-  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.6), var(--lift);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border-color: transparent;
+  &:hover:not(:disabled) {
+    background: color-mix(in oklch, var(--color-primary), var(--color-ink) 12%);
+  }
 }
 
 @utility btn {
   display: inline-flex;
-  min-height: 3.25rem;
+  min-height: 3.5rem;
   align-items: center;
   justify-content: center;
-  border-radius: 12px;
-  padding-inline: 1.5rem;
+  gap: var(--space-1);
+  border-radius: var(--radius-inner);
+  border: 1px solid transparent;
+  padding-inline: var(--space-3);
   font-weight: 600;
-  text-box: trim-both cap alphabetic;
   transition:
-    scale 150ms var(--ease-out),
-    translate 200ms var(--ease-out),
-    filter 200ms var(--ease-out),
-    background-color 150ms var(--ease-out);
-  &:hover:not(:disabled) {
-    translate: 0 -1px;
-    filter: brightness(1.06);
-  }
-  &:active:not(:disabled) {
-    translate: 0 0;
-    scale: 0.97;
-    filter: brightness(0.96);
-  }
+    background-color var(--dur-micro) linear,
+    border-color var(--dur-micro) linear;
   &:focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 3px solid var(--color-ink);
     outline-offset: 3px;
   }
   &:disabled {
-    opacity: 0.4;
+    opacity: 0.45;
   }
 }
 
 @utility btn-ghost {
-  border: 1px solid var(--color-line);
-  background: var(--color-surface);
-  box-shadow: var(--glass-edge);
+  border-color: var(--color-edge);
+  background: transparent;
+  color: var(--color-ink);
   &:hover:not(:disabled) {
-    background: oklch(0.95 0.03 165 / 0.11);
+    background: var(--color-surface);
   }
 }
 
 @utility field {
-  min-height: 3rem;
-  border-radius: 10px;
-  border: 1px solid var(--color-line);
-  background: oklch(0.17 0.02 195 / 0.6);
-  padding-inline: 1rem;
-  box-shadow: inset 0 1px 2px oklch(0.1 0.02 195 / 0.5);
+  min-height: 3.5rem;
+  border-radius: var(--radius-inner);
+  border: 1px solid var(--color-edge);
+  background: var(--color-bg);
+  padding-inline: var(--space-2);
+  color: var(--color-ink);
   &::placeholder {
     color: var(--color-muted);
+    opacity: 0.8;
+  }
+  &:focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
   }
 }
 
-/* A switch. The knob stretches 12% while pressed. */
+/* A switch. On, the track takes the ink color; ember stays for the highlight. */
 @utility switch {
   appearance: none;
   position: relative;
   flex-shrink: 0;
-  width: 2.5rem;
-  height: 1.5rem;
+  width: 3.25rem;
+  height: 2rem;
   border-radius: 1rem;
-  border: 1px solid var(--color-line);
-  background: oklch(0.17 0.02 195 / 0.6);
-  transition: background-color 200ms var(--ease-out);
+  border: 1px solid var(--color-edge);
+  background: var(--color-bg);
+  cursor: pointer;
+  transition: background-color var(--dur-small) linear;
   &::before {
     content: '';
     position: absolute;
-    inset-block: 3px;
-    left: 3px;
+    inset-block: 4px;
+    left: 4px;
     aspect-ratio: 1;
     border-radius: 50%;
     background: var(--color-muted);
-    transform-origin: left;
     transition:
-      translate 200ms ease-in-out,
-      scale 150ms var(--ease-out),
-      background-color 200ms var(--ease-out);
+      translate var(--dur-small) var(--ease-enter),
+      background-color var(--dur-small) linear;
   }
   &:checked {
-    background: oklch(0.6 0.07 165);
+    background: var(--color-ink);
+    border-color: var(--color-ink);
   }
   &:checked::before {
-    translate: 1rem 0;
-    background: var(--lit);
-    transform-origin: right;
+    translate: 1.25rem 0;
+    background: var(--color-bg);
   }
-  &:active::before {
-    scale: 1.12 1;
+  &:focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 3px;
   }
+}
+
+input[type='range'] {
+  accent-color: var(--color-ink);
+  cursor: pointer;
+}
+
+/* One scan item. The highlight is the only thing on the screen that moves. */
+.card {
+  position: relative;
+  display: flex;
+  height: 100%;
+  min-height: 6rem;
+  align-items: center;
+  border-radius: var(--radius-inner);
+  border: 2px solid var(--color-line);
+  background: var(--color-surface);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-body);
+  line-height: 1.2;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  transition:
+    background-color var(--dur-micro) linear,
+    color var(--dur-micro) linear,
+    border-color 90ms linear,
+    box-shadow var(--dur-micro) linear;
+}
+.card[data-large] {
+  min-height: 12rem;
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-display);
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.card[data-compact] {
+  min-height: 4rem;
+  padding: var(--space-1) var(--space-2);
+}
+/* "Call for help": a short ember bar at the left edge. */
+.card[data-urgent]::before {
+  content: '';
+  position: absolute;
+  left: -2px;
+  inset-block: 25%;
+  width: 6px;
+  border-radius: 0 3px 3px 0;
+  background: var(--color-accent);
+}
+.card[data-highlight] {
+  padding-inline-end: 4.5rem;
+  background: var(--color-fill);
+  color: var(--color-on-fill);
+  border-color: transparent;
+}
+.card[data-compact][data-highlight] {
+  padding-inline-end: 3rem;
+}
+.card-eye {
+  --mark: var(--color-lock);
+}
+/* Eyes closed: the card locks with an ember edge. */
+.card[data-highlight][data-closed] {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 4px var(--color-accent);
+}
+html[data-highlight='outline'] .card[data-highlight] {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 4px var(--color-accent);
+}
+html[data-highlight='outline'] .card-eye {
+  --mark: var(--color-accent);
+}
+html[data-highlight='outline'] .card[data-highlight][data-closed] {
+  background: color-mix(in oklch, var(--color-surface), var(--color-accent) 16%);
+}
+
+/* The time left on the highlighted item. It empties once, in a straight line. */
+.card-time {
+  position: absolute;
+  inset-inline: var(--space-3);
+  bottom: 10px;
+  height: 4px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.45;
+  transform-origin: left;
+  animation: drain linear both;
+}
+@keyframes drain {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* The held-blink eye at the right edge of the card. */
+.card-eye {
+  position: absolute;
+  right: var(--space-2);
+  top: 50%;
+  width: 2.75rem;
+  translate: 0 -50%;
+  color: currentColor;
+}
+.card[data-compact] .card-eye {
+  right: var(--space-1);
+  width: 2rem;
 }
 
 /* Each item of a new screen enters 30 ms after the one before it. --i is the item index. */
 @keyframes enter {
   from {
     opacity: 0;
-    scale: 0.97;
+    translate: 0 8px;
   }
 }
-
-/* A select flashes the screen edge in the accent, then fades. */
-@keyframes select-pulse {
+@keyframes fade-in {
   from {
-    box-shadow: inset 0 0 0 6px var(--color-accent);
-  }
-  to {
-    box-shadow: inset 0 0 0 0 oklch(0.8 0.115 62 / 0);
+    opacity: 0;
   }
 }
-
 @utility enter {
-  animation: enter 220ms var(--ease-out) backwards;
+  animation: enter var(--dur-medium) var(--ease-enter) backwards;
   animation-delay: calc(var(--i, 0) * 30ms);
 }
 
+/* A select: one ember pulse at the screen edge. */
+@keyframes edge-pulse {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
 @utility pulse {
-  animation: select-pulse 250ms var(--ease-out) both;
+  box-shadow: inset 0 0 0 6px var(--color-accent);
+  animation: edge-pulse var(--dur-large) var(--ease-exit) both;
 }
 
-input[type='range'] {
-  accent-color: var(--color-ink);
-}
-
+/* Reduced motion: no moves and no scales. Fades stay, and the time bar still shows the time. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    transition-duration: 0ms !important;
-    animation-duration: 0ms !important;
-    animation-delay: 0ms !important;
+    transition-property: opacity, color, background-color, border-color, box-shadow !important;
+  }
+  .enter {
+    animation-name: fade-in;
+    animation-delay: 0ms;
   }
 }
