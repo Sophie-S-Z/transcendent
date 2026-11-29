@@ -25,6 +25,8 @@
   --color-fill: oklch(0.9 0.01 275);
   --color-on-fill: oklch(0.15 0.03 275);
   --color-lock: oklch(0.42 0.17 290);
+  /* The ring of the getting started tour: soft lilac pearl, like the chrome card. */
+  --color-tour: oklch(0.84 0.07 290);
 
   --font-sans: 'Familjen Grotesk Variable', system-ui, sans-serif;
   /* Headings only. Body text, cards, and numbers (tabular figures) use the grotesk. */
@@ -99,6 +101,7 @@ html[data-theme='daylight'] {
   --color-fill: oklch(0.96 0.02 300);
   --color-on-fill: oklch(0.22 0.03 265);
   --color-lock: oklch(0.45 0.17 290);
+  --color-tour: oklch(0.6 0.11 295);
   /* Pearl foil: the lit card shimmers in pastel, not in metal. */
   --chrome: linear-gradient(
     120deg,
@@ -129,6 +132,7 @@ html[data-theme='contrast'] {
   --color-fill: oklch(0.87 0.14 190);
   --color-on-fill: oklch(0 0 0);
   --color-lock: oklch(0 0 0);
+  --color-tour: var(--color-accent);
   --chrome: none;
   --primary-image: none;
   --frost: none;
@@ -401,24 +405,20 @@ html[data-highlight-style='outline'] .card[data-highlight][data-closed] {
   background: color-mix(in oklch, var(--color-surface), var(--color-accent) 16%);
 }
 
-/* The light ring of the tour. Its huge shadow dims the rest of the screen. With no target, it is a point at the center. */
+/* The light ring of the tour. Its huge shadow dims the rest of the screen. Tour.tsx sets its box and radius on each frame. */
 .tour-spot {
   position: fixed;
   z-index: 40;
   pointer-events: none;
-  border-radius: calc(var(--radius-outer) + 8px);
   box-shadow:
     0 0 0 0 transparent,
+    0 0 0 0 transparent,
     0 0 0 200vmax color-mix(in oklch, var(--color-bg), transparent 22%);
-  transition:
-    top var(--dur-large) var(--ease-enter),
-    left var(--dur-large) var(--ease-enter),
-    width var(--dur-large) var(--ease-enter),
-    height var(--dur-large) var(--ease-enter),
-    box-shadow var(--dur-large) linear;
+  transition: box-shadow var(--dur-large) linear;
   &[data-on] {
     box-shadow:
-      0 0 0 3px var(--color-accent),
+      0 0 0 2px var(--color-tour),
+      0 0 28px 2px color-mix(in oklch, var(--color-tour), transparent 65%),
       0 0 0 200vmax color-mix(in oklch, var(--color-bg), transparent 22%);
   }
 }
@@ -432,7 +432,8 @@ html[data-highlight-style='outline'] .card[data-highlight][data-closed] {
   .btn,
   .field,
   .rounded-outer,
-  .rounded-inner {
+  .rounded-inner,
+  .tour-spot {
     corner-shape: squircle;
   }
   .card {
