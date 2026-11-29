@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { countKey, goalId, intentFor, rankHome, type Counts, type Intent } from '../core/predict'
 import { loadEngine, rankWithModel, useModelRanking, type Engine } from '../core/tier1'
-import { applyAction, CAREGIVER, helpAction, personalize, validActions, withCaregiver, type Action, type Workspace } from '../core/workspace'
+import { sendAlert } from '../core/alert'
+import { applyAction, CAREGIVER, HELP_TEXT, helpAction, personalize, validActions, withCaregiver, type Action, type Workspace } from '../core/workspace'
 import { appendLog, loadLog, median, MODE_LABEL, SESSION, testerName } from '../eval/log'
 import { scenarioById, type Scenario } from '../eval/scenarios'
 import { KEYBOARD_BEST, type Task } from '../eval/tasks'
@@ -93,6 +94,7 @@ export function Loop({
   const [undo, setUndo] = useState<string | null>(null)
   const [glow, setGlow] = useState(false)
   const [selected, setSelected] = useState<string | null>(null)
+  const [alertStatus, setAlertStatus] = useState('')
   const [trial, setTrial] = useState<Trial | null>(null)
   const [holdout, setHoldout] = useState('')
   const [counts, setCounts] = useState<Counts>({})
@@ -167,6 +169,13 @@ export function Loop({
   /** Runs a on the state `from`. Undo goes back to the state before the select, so it also undoes the trip of an intent. */
   const run = (a: Action, text?: string, from = ws) => {
     const next = applyAction(from, { id: a.id, text })
+    // "Call for help" also alerts the paired phone. Test sessions send no alert, so they stay offline.
+    if (a.verb === 'help' && settings.alertTopic && !session) {
+      setAlertStatus('Sending the alert to the phone…')
+      sendAlert(settings.alertTopic, HELP_TEXT).then((ok) =>
+        setAlertStatus(ok ? 'Alert sent to the phone' : 'Alert failed. The message is in the chat.'),
+      )
+    }
     setCounts((c) => ({ ...c, [countKey(a)]: (c[countKey(a)] ?? 0) + 1 }))
     if (a.reversible) {
       setHistory((h) => [...h, ws])
@@ -389,6 +398,7 @@ export function Loop({
         {session && <span className="caption">{MODE_LABEL[mode]}</span>}
         {modelStatus && !engine && <span className="max-w-md truncate text-muted">{modelStatus}</span>}
         {status === 'error' && <span>Camera error: {error}. Use any key.</span>}
+        <span role="status" className="empty:hidden">{alertStatus}</span>
         <div className="ml-auto flex items-center gap-6">
           {trial && (
             <p className="text-4xl" aria-live="polite">
