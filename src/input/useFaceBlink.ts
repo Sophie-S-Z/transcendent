@@ -7,14 +7,17 @@ export type FaceStatus = 'loading' | 'ready' | 'error'
 
 const base = import.meta.env.BASE_URL
 
+/** Tries the GPU first. Some laptops cannot start the GPU path, so the CPU path is the fallback. */
 async function createLandmarker() {
   const vision = await FilesetResolver.forVisionTasks(`${base}mediapipe`)
-  return FaceLandmarker.createFromOptions(vision, {
-    baseOptions: { modelAssetPath: `${base}models/face_landmarker.task`, delegate: 'GPU' },
-    runningMode: 'VIDEO',
-    numFaces: 1,
-    outputFaceBlendshapes: true,
-  })
+  const create = (delegate: 'GPU' | 'CPU') =>
+    FaceLandmarker.createFromOptions(vision, {
+      baseOptions: { modelAssetPath: `${base}models/face_landmarker.task`, delegate },
+      runningMode: 'VIDEO',
+      numFaces: 1,
+      outputFaceBlendshapes: true,
+    })
+  return create('GPU').catch(() => create('CPU'))
 }
 
 function blinkScore(result: ReturnType<FaceLandmarker['detectForVideo']>): number | null {
