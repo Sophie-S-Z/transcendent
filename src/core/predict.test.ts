@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { countKey, rankActions } from './predict'
+import { countKey, goalId, intentFor, intents, rankActions, rankHome } from './predict'
 import { sampleWorkspace } from './sample'
-import { applyAction, validActions, type Workspace } from './workspace'
+import { applyAction, CAREGIVER, validActions, type Workspace } from './workspace'
 
 const act = (ws: Workspace, id: string, text?: string) => applyAction(ws, { id, text })
 const ids = (ws: Workspace, counts = {}) => rankActions(ws, counts).map((a) => a.id)
@@ -35,7 +35,7 @@ describe('rankActions', () => {
   it('ranks every state in 100 ms or less', () => {
     for (const ws of states) {
       const start = performance.now()
-      rankActions(ws, { 'mail:open': 3 })
+      rankHome(ws, { 'mail:open': 3 })
       expect(performance.now() - start).toBeLessThanOrEqual(100)
     }
   })
@@ -99,5 +99,43 @@ describe('rankActions after a note search', () => {
     let ws = applyAction(sampleWorkspace(), { id: 'go:notes' })
     ws = applyAction(ws, { id: 'search:notes', text: 'medicine' })
     expect(rankActions(ws, {})[0].id).toBe('open:note-doctor')
+  })
+})
+
+describe('intents', () => {
+  const states = reachable(2)
+  /** Applies the trip, then the goal. Throws when a step is not valid in its state. */
+  const runTrip = (ws: Workspace, path: string[], goal: string) => {
+    const end = path.reduce((w, id) => act(w, id), ws)
+    expect(validActions(end).some((a) => a.id === goal)).toBe(true)
+    return end
+  }
+
+  it('reaches each goal by valid steps in another app, and never ends on delete or help', () => {
+    for (const ws of states)
+      for (const { a } of intents(ws, {})) {
+        expect(a.path?.length).toBeGreaterThan(0)
+        expect(['delete', 'help', 'go', 'open', 'back'].includes(a.verb)).toBe(false)
+        expect(runTrip(ws, a.path!, goalId(a)).view.app).not.toBe(ws.view.app)
+      }
+  })
+
+  it('puts the unanswered message from Mom on the home screen of the inbox', () => {
+    const top = rankHome(sampleWorkspace(), {}).slice(0, 5).map((a) => goalId(a))
+    expect(top).toContain('reply:thread-mom')
+    expect(top).not.toContain('reply:thread-ana')
+  })
+
+  it('keeps the actions of the current app first in Notes', () => {
+    expect(rankHome(go('notes'), {}).slice(0, 4).every((a) => !a.path)).toBe(true)
+  })
+
+  it('reaches the caregiver chat from every state in 2 trip steps or fewer', () => {
+    for (const ws of states) {
+      const care = intentFor(ws, `reply:${CAREGIVER}`)
+      expect(care).not.toBeNull()
+      expect(care!.path?.length ?? 0).toBeLessThanOrEqual(2)
+      runTrip(ws, care!.path ?? [], `reply:${CAREGIVER}`)
+    }
   })
 })
