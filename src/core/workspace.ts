@@ -1,6 +1,8 @@
 // The built-in workspace: its state, the list of valid actions, and one function that applies an action.
 // The predictor only ranks validActions(). applyAction() rejects every action that is not in that list.
 
+import { clip } from './actions'
+
 export type AppName = 'mail' | 'messages' | 'calendar' | 'notes'
 
 export type Verb =
@@ -66,12 +68,6 @@ export const APPS: AppName[] = ['mail', 'messages', 'calendar', 'notes']
 export const APP_LABEL: Record<AppName, string> = { mail: 'Mail', messages: 'Messages', calendar: 'Calendar', notes: 'Notes' }
 export const CAREGIVER = 'thread-caregiver'
 export const HELP_TEXT = 'I need help now. Please come.'
-const LABEL_MAX = 40
-
-function clip(s: string) {
-  return s.length <= LABEL_MAX ? s : `${s.slice(0, LABEL_MAX - 1)}…`
-}
-
 function make(app: AppName, verb: Verb, target: string, label: string, opts: Partial<Action> = {}): Action {
   return { id: `${verb}:${target}`, app, verb, target, needsText: false, reversible: true, label: clip(label), ...opts }
 }

@@ -1,7 +1,7 @@
 // Predict mode: the window reads the controls of the foreground app, ranks them, and scans the top items.
 // One held blink runs the highlighted item. The reader lists the valid controls. The ranker only orders that list.
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { rankTier0 } from '../../src/core/actions'
+import { appendLog, rankTier0 } from '../../src/core/actions'
 import { downloadCsv, toCsv } from '../../src/core/csv'
 import type { BlinkConfig } from '../../src/input/blink'
 import { useScan, useScanTimer } from '../../src/input/useScan'
@@ -111,7 +111,7 @@ export function Predict({ blink }: { blink: BlinkConfig }) {
     home()
     call('run_action', { id: a.id, kind: a.kind, label: a.name, text })
       .then(() => {
-        setLog([...log, { time: new Date().toISOString(), app, label: a.label, risk: a.risk }])
+        setLog(appendLog(log, { time: new Date().toISOString(), app, label: a.label, risk: a.risk }))
         setAllCounts({ ...allCounts, [app]: { ...counts, [a.label]: (counts[a.label] ?? 0) + 1 } })
         if (a.password) setNotice(PASSWORD_NOTICE)
       })

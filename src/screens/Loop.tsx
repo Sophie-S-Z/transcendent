@@ -9,7 +9,7 @@ import { scenarioById, type Scenario } from '../eval/scenarios'
 import type { Task } from '../eval/tasks'
 import { useScan, useScanTimer } from '../input/useScan'
 import { useSignal } from '../input/useSignal'
-import { STEP_MAX_MS, STEP_MIN_MS, THEMES, type Settings, type TextSize } from '../settings'
+import { STEP_MAX_MS, STEP_MIN_MS, TEXT_SIZES, THEMES, type Settings } from '../settings'
 import { acceptWord, draftsFor, keyItems, nextWords } from '../text/entry'
 import { Card } from '../ui/Card'
 import { DitherLoader } from '../ui/Shaders'
@@ -49,10 +49,6 @@ const CATEGORIES: [string, (a: Action) => boolean][] = [
   ['Change this item', (a) => !['open', 'go', 'delete', 'help'].includes(a.verb) && !a.needsText],
   ['Go to an app', (a) => a.verb === 'go'],
   ['Delete', (a) => a.verb === 'delete'],
-]
-const TEXT_SIZES: [TextSize, string][] = [
-  ['large', 'Large'],
-  ['xl', 'Extra large'],
 ]
 /** The option after the current one, so one select steps through a short list. */
 const nextOf = <T,>(list: [T, string][], now: T) => list[(list.findIndex(([v]) => v === now) + 1) % list.length]
@@ -101,11 +97,12 @@ export function Loop({
   useEffect(() => {
     if (mode !== 'tier1') return
     let live = true
-    loadEngine((text) => live && setModelStatus(text))
-      .then((e) => live && setEngine(e))
-      .catch((e: unknown) => live && setModelStatus(`Model error, Tier 0 ranks: ${String(e)}`))
+    const loading = loadEngine((text) => live && setModelStatus(text))
+    loading.then((e) => live && setEngine(e)).catch((e: unknown) => live && setModelStatus(`Model error, Tier 0 ranks: ${String(e)}`))
+    // Each visit loads a new engine, so the old one gives back its GPU memory.
     return () => {
       live = false
+      loading.then((e) => e.unload()).catch(() => {})
     }
   }, [mode])
 

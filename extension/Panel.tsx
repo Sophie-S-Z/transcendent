@@ -2,7 +2,7 @@
 // The side panel: the consent screen and the one-signal scan loop for the open web page.
 // The page reader lists the valid actions. The ranker only orders that list.
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { rankTier0 } from '../src/core/actions'
+import { appendLog, rankTier0 } from '../src/core/actions'
 import { downloadCsv, toCsv } from '../src/core/csv'
 import { DEFAULT_CONFIG, type BlinkConfig } from '../src/input/blink'
 import { useScan, useScanTimer } from '../src/input/useScan'
@@ -15,7 +15,6 @@ import { Ring } from '../src/ui/Ring'
 import type { FromPage, ToPage } from './content'
 import {
   allowedWithPayments,
-  appendLog,
   GROUPS,
   PAYMENT_NOTICE,
   type LogRow,

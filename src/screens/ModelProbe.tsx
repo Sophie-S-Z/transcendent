@@ -1,7 +1,7 @@
 // The Tier 1 timing probe (the PRD 30-minute test). Run it one time on the user's laptop.
 // Tier 1 stays in the plan only when the median ranking time is 1500 ms or less.
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { rankActions } from '../core/predict'
 import { sampleWorkspace } from '../core/sample'
 import { loadEngine, MODEL_ID, rankWithModel, type Engine } from '../core/tier1'
@@ -25,6 +25,8 @@ export function ModelProbe() {
   const [labels, setLabels] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  // The model gives back its GPU memory when the probe closes.
+  useEffect(() => () => void engine?.unload(), [engine])
 
   async function load() {
     setBusy(true)

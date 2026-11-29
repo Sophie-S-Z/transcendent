@@ -1,4 +1,4 @@
-// Pure parts that the extension and the desktop app share: labels, the risk check, and the Tier 0 ranker for
+// Pure parts that the extension and the desktop app share: labels, the risk check, the action log, and the Tier 0 ranker for
 // actions that a reader finds on a web page or in an app window. No DOM access here, so tests run in node.
 
 export type Risk = 'safe' | 'irreversible'
@@ -54,3 +54,7 @@ export function rankTier0<A extends Ranked>(actions: A[], counts: Record<string,
     .sort((x, y) => x.k.reduce((d, v, i) => d || v - y.k[i], 0))
     .map((x) => x.a)
 }
+
+/** The action log keeps the newest 5,000 rows, so it stays inside the storage limit. */
+export const LOG_MAX = 5000
+export const appendLog = <T,>(log: T[], row: T): T[] => [...log, row].slice(-LOG_MAX)
