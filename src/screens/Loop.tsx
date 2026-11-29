@@ -21,11 +21,12 @@ type Layer =
   | { kind: 'categories' }
   | { kind: 'actions'; category: string }
   | { kind: 'drafts'; action: Action }
-  | { kind: 'typing'; action: Action; text: string; row: number | null }
+  | { kind: 'typing'; action?: Action; text: string; row: number | null }
   | { kind: 'confirm'; action: Action; text?: string }
   | { kind: 'prefs' }
+  | { kind: 'say' }
 
-type Item = { label: string; run: () => void; urgent?: boolean }
+type Item = { label: string; run: () => void; urgent?: boolean; speaks?: boolean }
 
 type Trial = {
   task: Task
@@ -55,6 +56,7 @@ const nextOf = <T,>(list: [T, string][], now: T) => list[(list.findIndex(([v]) =
 const nameOf = <T,>(list: [T, string][], now: T) => list.find(([v]) => v === now)?.[1]
 const onOff = (b: boolean) => (b ? 'on' : 'off')
 const SELECTED_MS = 2000
+const SAY = ['Yes', 'No', 'Thank you', 'Please wait', 'I am in pain', 'Please come here']
 
 const inCategory = (ws: Workspace, name: string) => validActions(ws).filter(CATEGORIES.find(([n]) => n === name)![1])
 
@@ -222,6 +224,12 @@ export function Loop({
   const care = intentFor(ws, careGoal)
   const careName = ws.threads.find((t) => t.id === CAREGIVER)?.contact
   const careItem: Item[] = care && careName ? [{ label: `Message ${careName}`, run: () => pick(care) }] : []
+  // A phrase to the person in the room is not a workspace action, so it does not change counts, history, or Undo.
+  const sayAloud = (text: string) => {
+    speak(text)
+    setSelected(text)
+    home()
+  }
   const set = (patch: Partial<Settings>) => onChange({ ...settings, ...patch })
   const speed = (by: number) => set({ stepMs: Math.min(STEP_MAX_MS, Math.max(STEP_MIN_MS, stepMs + by)) })
 
@@ -235,6 +243,7 @@ export function Loop({
             : [
                 ...(ranked ?? []).slice(0, SHOWN).map((a) => ({ label: a.label, run: () => pick(a) })),
                 { label: 'Something else', run: () => go({ kind: 'categories' }) },
+                ...(session ? [] : [{ label: 'Say aloud', run: () => go({ kind: 'say' }) }]),
                 ...careItem,
               ]),
           helpItem,
@@ -252,6 +261,12 @@ export function Loop({
           { label: `Read each item aloud: ${onOff(settings.readAloud)}`, run: () => set({ readAloud: !settings.readAloud }) },
           { label: 'Back', run: home },
         ]
+      case 'say':
+        return [
+          ...[...settings.phrases.map((p) => p.trim()).filter(Boolean), ...SAY].map((p) => ({ label: p, run: () => sayAloud(p), speaks: true })),
+          { label: 'Write my own', run: () => go({ kind: 'typing', text: '', row: null }) },
+          { label: 'Back', run: home },
+        ]
       case 'actions':
         return [
           ...inCategory(ws, layer.category).map((a) => ({ label: a.label, run: () => pick(a) })),
@@ -265,7 +280,7 @@ export function Loop({
         ]
       case 'typing': {
         const set = (text: string, row: number | null) => go({ ...layer, text, row })
-        const keys = keyItems(layer.text, layer.row, set, () => withText(layer.action, layer.text))
+        const keys = keyItems(layer.text, layer.row, set, () => (layer.action ? withText(layer.action, layer.text) : sayAloud(layer.text.trim())))
         if (layer.row !== null) return keys
         return [
           ...(baseline ? [] : nextWords(layer.text, ws).map((w) => ({ label: w, run: () => set(acceptWord(layer.text, w), null) }))),
@@ -287,7 +302,8 @@ export function Loop({
     const item = items[index]
     if (!item) return
     if (settings.sound) (blink ? chime : click)()
-    if (blink && settings.voice) speak(item.label)
+    // A phrase item speaks in its own run, so the blink voice does not say it two times.
+    if (blink && settings.voice && !item.speaks) speak(item.label)
     addToTrial({ signals: 1 })
     setGlow(true)
     setTimeout(() => setGlow(false), 250)
@@ -342,6 +358,7 @@ export function Loop({
     typing: 'Write',
     confirm: 'Confirm',
     prefs: 'Preferences',
+    say: 'Say aloud',
   }[layer.kind]
 
   return (
