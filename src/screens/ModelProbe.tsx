@@ -60,12 +60,12 @@ export function ModelProbe() {
   }
 
   const med = times.length === 5 ? median(times) : undefined
-  const button = 'btn lit px-6 text-lg'
+  const button = 'btn lit text-lg'
 
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-10 px-10 py-10">
-      <header className="flex flex-col gap-2 border-b border-line pb-5">
-        <h1 className="text-3xl font-bold">Tier 1 timing probe</h1>
+    <main className="mx-auto flex max-w-3xl flex-col gap-10 px-4 py-10 sm:px-10">
+      <header className="flex flex-col gap-2 border-b border-line pb-6">
+        <h1 className="text-heading font-semibold tracking-[-0.02em]">Tier 1 timing probe</h1>
         <p className="text-muted">Model: {MODEL_ID}</p>
         <p className="text-muted">WebGPU: {'gpu' in navigator ? 'yes' : 'no'}</p>
       </header>
@@ -96,7 +96,7 @@ export function ModelProbe() {
             <p>
               Median: <span className="font-mono">{Math.round(med)}</span> ms
             </p>
-            <p className={`text-4xl font-bold ${med <= LIMIT_MS ? 'text-ink' : 'text-accent'}`}>
+            <p className="text-heading font-semibold">
               {med <= LIMIT_MS ? 'PASS' : 'FAIL'}
             </p>
           </div>
@@ -104,7 +104,7 @@ export function ModelProbe() {
       </section>
       {labels.length > 0 && (
         <section className="flex flex-col gap-3 border-t border-line pt-5">
-          <h2 className="font-bold">First ranking (inbox)</h2>
+          <h2 className="font-semibold">First ranking (inbox)</h2>
           <ol className="flex list-decimal flex-col gap-1 pl-6">
             {labels.map((l) => (
               <li key={l}>{l}</li>
@@ -112,7 +112,7 @@ export function ModelProbe() {
           </ol>
         </section>
       )}
-      {error && <p className="text-accent">{error}</p>}
+      {error && <p className="text-body">{error}</p>}
     </main>
   )
 }

@@ -1,140 +1,322 @@
-// The setup screen for the caregiver or the observer. It uses the mouse.
-import { STEP_MAX_MS, STEP_MIN_MS, type Settings } from '../settings'
+// The setup screen for the caregiver. It uses the mouse.
+import type { ReactNode } from 'react'
+import { GRACE_MAX_MS, PHRASES_MAX, STEP_MAX_MS, STEP_MIN_MS, type Settings } from '../settings'
 import { loadLog, MODE_LABEL, type Mode } from '../eval/log'
 import { scenarioById, SCENARIOS } from '../eval/scenarios'
-import { Mark } from '../ui/Liquid'
 
 export type Next = 'calibrate' | 'use' | 'session' | 'results' | 'probe'
 
 const MODES: Mode[] = ['tier0', 'tier1', 'baseline']
+const THEMES: [Settings['theme'], string][] = [
+  ['pine', 'Pine calm'],
+  ['contrast', 'High contrast'],
+  ['daylight', 'Daylight'],
+]
+const PLACEHOLDERS = ['Please open the window', 'Could I have some water?', 'Please turn me onto my side']
 
-const row = 'flex min-h-16 items-center justify-between gap-8 py-3'
+const row = 'flex min-h-16 items-center justify-between gap-6 py-3'
+
+function greeting(name: string) {
+  const h = new Date().getHours()
+  const part = h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 18 ? 'Good afternoon' : 'Good evening'
+  return name ? `${part}, ${name}` : part
+}
 
 export function Setup({ settings, onChange, onNext }: { settings: Settings; onChange: (s: Settings) => void; onNext: (n: Next) => void }) {
   const set = (patch: Partial<Settings>) => onChange({ ...settings, ...patch })
-  const modeIndex = MODES.indexOf(settings.mode)
   const scenario = scenarioById(settings.scenario)
   // The setup scenario has no workspace tasks. Its 2 steps tick here when they are done.
   const checklist: [string, boolean][] = [
     ['Calibrate and pass the 1-minute reading test', loadLog().some((r) => r.task === 'gate-a' && r.completed)],
     ['Set the highlight speed to 1.5 s', settings.stepMs === 1500],
   ]
+  // One empty field after the last phrase, up to 3. Empty phrases are not kept.
+  const phrases = settings.phrases.length < PHRASES_MAX ? [...settings.phrases, ''] : settings.phrases
+  const setPhrase = (i: number, text: string) => {
+    const next = [...settings.phrases]
+    next[i] = text
+    set({ phrases: next.filter((p) => p.trim()) })
+  }
+  const name = settings.userName.trim()
+
   return (
-    <main className="mx-auto grid min-h-dvh max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-16 px-4 py-12 sm:px-10 lg:grid-cols-[1fr_1fr] lg:gap-24">
-      <section className="flex flex-col items-start gap-10">
-        <Mark size={112} />
-        <div>
-          <h1 className="text-[clamp(2.75rem,1.5rem+4vw,4.5rem)] leading-[0.95] font-semibold tracking-[-0.03em]">Transcendent</h1>
-          <p className="mt-5 max-w-[30ch] text-xl text-muted">
-            Finish computer tasks with one signal: a held blink, or any key or switch. All processing stays on this device.
+    <main className="mx-auto grid min-h-dvh max-w-6xl grid-cols-[minmax(0,1fr)] gap-10 px-4 py-10 sm:px-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16 lg:py-16">
+      <section className="flex flex-col items-start gap-10 lg:sticky lg:top-16 lg:self-start">
+        <div className="flex items-center gap-3">
+          <EyeMark />
+          <span className="text-body font-semibold tracking-[-0.01em]">Transcendent</span>
+        </div>
+        <div className="flex flex-col gap-4">
+          <h1 className="text-title font-semibold tracking-[-0.025em]">{greeting(name)}</h1>
+          <p className="max-w-[32ch] text-xl text-muted">
+            Hold a blink to choose the lit card. Any key or switch works too.
           </p>
         </div>
-        <button className="btn lit min-h-20 px-16 text-2xl" onClick={() => onNext('use')}>
+        <button className="btn lit min-h-18 w-full px-16 text-body sm:w-auto" onClick={() => onNext('use')}>
           Start
         </button>
-        <div className="flex flex-wrap gap-3">
-          <button className="btn btn-ghost" onClick={() => onNext('session')}>
-            Start test session
-          </button>
-          <button className="btn btn-ghost" onClick={() => onNext('results')}>
-            Results
-          </button>
-          <button className="btn btn-ghost" onClick={() => onNext('probe')}>
-            Model speed test
-          </button>
-        </div>
       </section>
 
-      <section className="enter flex flex-col gap-10 text-lg [--i:3] lg:border-l lg:border-line lg:pl-16">
-        <div className="flex flex-col divide-y divide-line">
-          <h2 className="pb-3 text-sm text-muted">Input</h2>
+      <div className="flex flex-col gap-6 text-lg">
+        <Group title="Your blink">
           <label className={row}>
-            Use held blinks with the camera. Any key always works.
+            <span>The camera only sees when your eyes close, and no video leaves this device.</span>
             <input type="checkbox" className="switch" checked={settings.camera} onChange={(e) => set({ camera: e.target.checked })} />
           </label>
           {settings.camera && (
-            <div className={`${row} flex-wrap text-muted`}>
+            <div className={`${row} flex-wrap`}>
               <span>
-                Hold time {settings.blink.holdMs} ms, threshold {settings.blink.threshold.toFixed(2)}
+                Hold time <span className="text-muted">{(settings.blink.holdMs / 1000).toFixed(2)} s</span>
               </span>
-              <button className="btn btn-ghost min-h-11 text-base text-ink" onClick={() => onNext('calibrate')}>
-                Calibrate and test blinks
+              <button className="btn btn-ghost" onClick={() => onNext('calibrate')}>
+                Calibrate my blink
               </button>
             </div>
           )}
-          <label className="flex flex-col gap-3 py-4">
-            Highlight speed: {(settings.stepMs / 1000).toFixed(1)} s
-            <input
-              type="range"
-              min={STEP_MIN_MS}
-              max={STEP_MAX_MS}
-              step={100}
-              value={settings.stepMs}
-              onChange={(e) => set({ stepMs: Number(e.target.value) })}
-              className="h-6"
-            />
-          </label>
-          <label className={row}>
-            Click sound on each select
-            <input type="checkbox" className="switch" checked={settings.sound} onChange={(e) => set({ sound: e.target.checked })} />
-          </label>
-        </div>
+        </Group>
 
-        <div className="flex flex-col gap-4">
-          <h2 className="text-sm text-muted">Scenario, mode, and tester</h2>
-          <select
-            value={scenario.id}
-            onChange={(e) => set({ scenario: e.target.value })}
-            aria-label="Scenario"
-            className="field"
-          >
-            {SCENARIOS.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-          <p className="-mt-2 text-sm text-muted">
-            {scenario.profile} Signal: {scenario.signal.toLowerCase()}.
-          </p>
-          {scenario.id === 'setup' && (
-            <ul className="-mt-2 flex flex-col gap-1 text-base">
-              {checklist.map(([label, done]) => (
-                <li key={label}>
-                  <span aria-hidden className="inline-block w-6">{done ? '✓' : '○'}</span>
-                  {label}
-                  <span className="sr-only">{done ? ', done' : ', not done'}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <div role="radiogroup" aria-label="Mode" className="relative grid grid-cols-3 rounded-[14px] border border-line bg-bg/60 p-1">
-            {/* The lit thumb slides to the selected mode. */}
-            <span
-              aria-hidden
-              className="lit absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-[10px] transition-[translate] duration-300 ease-in-out"
-              style={{ translate: `${modeIndex * 100}% 0` }}
-            />
-            {MODES.map((mode) => (
-              <label
-                key={mode}
-                className="relative grid min-h-12 cursor-pointer place-items-center rounded-[10px] px-3 text-center text-base font-semibold text-muted transition-colors duration-300 has-checked:text-bg has-focus-visible:outline-2 has-focus-visible:outline-ink"
-              >
-                <input type="radio" name="mode" className="sr-only" checked={settings.mode === mode} onChange={() => set({ mode })} />
-                {MODE_LABEL[mode]}
-              </label>
+        <Group title="Make it yours">
+          <div className="grid gap-4 py-4 sm:grid-cols-2">
+            <Field label="Your first name" value={settings.userName} onChange={(userName) => set({ userName })} />
+            <Field label="Caregiver’s first name" value={settings.caregiverName} onChange={(caregiverName) => set({ caregiverName })} />
+          </div>
+          <div role="group" aria-labelledby="phrases-label" className="flex flex-col gap-3 py-4">
+            <span id="phrases-label">
+              My phrases <span className="text-base text-muted">They come first when you reply. Up to {PHRASES_MAX}.</span>
+            </span>
+            {phrases.map((p, i) => (
+              <input
+                key={i}
+                value={p}
+                onChange={(e) => setPhrase(i, e.target.value)}
+                placeholder={PLACEHOLDERS[i]}
+                aria-label={`Phrase ${i + 1}`}
+                className="field"
+              />
             ))}
           </div>
-          {settings.mode === 'tier1' && <p className="text-base text-muted">Tier 1 needs WebGPU.</p>}
-          <input
-            value={settings.tester}
-            onChange={(e) => set({ tester: e.target.value })}
-            placeholder="Tester name or code (optional)"
-            aria-label="Tester name or code"
-            className="field"
+        </Group>
+
+        <Group title="Comfort">
+          <div className="flex flex-col gap-3 py-4">
+            <span id="theme-label">Theme</span>
+            <div role="radiogroup" aria-labelledby="theme-label" className="grid gap-2 sm:grid-cols-3">
+              {THEMES.map(([id, label]) => (
+                <Option key={id} name="theme" checked={settings.theme === id} onSelect={() => set({ theme: id })}>
+                  <span
+                    aria-hidden
+                    className="size-6 shrink-0 rounded-full border border-edge"
+                    style={{ background: `linear-gradient(135deg, var(--${id}-page) 50%, var(--${id}-accent) 50%)` }}
+                  />
+                  {label}
+                </Option>
+              ))}
+            </div>
+          </div>
+          <Choice
+            label="Text size"
+            name="text"
+            value={settings.textSize}
+            options={[
+              ['large', 'Large'],
+              ['xl', 'Extra large'],
+            ]}
+            onChange={(textSize) => set({ textSize })}
           />
-        </div>
-      </section>
+          <Choice
+            label="Highlight"
+            name="highlight"
+            value={settings.highlight}
+            options={[
+              ['fill', 'Fill'],
+              ['outline', 'Thick outline'],
+            ]}
+            onChange={(highlight) => set({ highlight })}
+          />
+          <Slider
+            label="Highlight speed"
+            value={`${(settings.stepMs / 1000).toFixed(1)} s on each card`}
+            min={STEP_MIN_MS}
+            max={STEP_MAX_MS}
+            step={100}
+            current={settings.stepMs}
+            onChange={(stepMs) => set({ stepMs })}
+          />
+          <Slider
+            label="Reaction grace"
+            value={`${settings.graceMs} ms`}
+            min={0}
+            max={GRACE_MAX_MS}
+            step={50}
+            current={settings.graceMs}
+            onChange={(graceMs) => set({ graceMs })}
+            note="A blink just after the highlight moves on still picks the card before it."
+          />
+          <Toggle label="Speak what I pick" checked={settings.voice} onChange={(voice) => set({ voice })} />
+          <Toggle label="Read each item aloud" checked={settings.readAloud} onChange={(readAloud) => set({ readAloud })} />
+          <Toggle label="Sounds" checked={settings.sound} onChange={(sound) => set({ sound })} />
+        </Group>
+
+        <Group>
+          <Toggle label="Test mode" checked={settings.testMode} onChange={(testMode) => set({ testMode })} />
+          {settings.testMode && (
+            <div className="flex flex-col gap-4 py-4">
+              <div className="flex flex-wrap gap-3">
+                <button className="btn btn-ghost" onClick={() => onNext('session')}>
+                  Start test session
+                </button>
+                <button className="btn btn-ghost" onClick={() => onNext('results')}>
+                  Results
+                </button>
+                <button className="btn btn-ghost" onClick={() => onNext('probe')}>
+                  Model speed test
+                </button>
+              </div>
+              <select value={scenario.id} onChange={(e) => set({ scenario: e.target.value })} aria-label="Scenario" className="field">
+                {SCENARIOS.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+              <p className="-mt-1 text-base text-muted">
+                {scenario.profile} Signal: {scenario.signal.toLowerCase()}.
+              </p>
+              {scenario.id === 'setup' && (
+                <ul className="flex flex-col gap-1 text-base">
+                  {checklist.map(([label, done]) => (
+                    <li key={label}>
+                      <span aria-hidden className={`inline-block w-6 ${done ? 'text-accent' : 'text-muted'}`}>
+                        {done ? '✓' : '○'}
+                      </span>
+                      {label}
+                      <span className="sr-only">{done ? ', done' : ', not done'}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div role="radiogroup" aria-label="Mode" className="grid gap-2 sm:grid-cols-3">
+                {MODES.map((mode) => (
+                  <Option key={mode} name="mode" checked={settings.mode === mode} onSelect={() => set({ mode })}>
+                    {MODE_LABEL[mode]}
+                  </Option>
+                ))}
+              </div>
+              {settings.mode === 'tier1' && <p className="text-base text-muted">Tier 1 needs WebGPU.</p>}
+              <input
+                value={settings.tester}
+                onChange={(e) => set({ tester: e.target.value })}
+                placeholder="Tester name or code (optional)"
+                aria-label="Tester name or code"
+                className="field"
+              />
+            </div>
+          )}
+        </Group>
+      </div>
     </main>
+  )
+}
+
+/** The still mark: an eye in ember. */
+function EyeMark() {
+  return (
+    <svg viewBox="0 0 40 24" className="h-6 w-10 text-accent" fill="none" stroke="currentColor" strokeWidth={2.5} aria-hidden>
+      <path d="M2 12 Q20 -4 38 12 Q20 28 2 12 Z" strokeLinejoin="round" />
+      <circle cx="20" cy="12" r="4.5" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
+function Group({ title, children }: { title?: string; children: ReactNode }) {
+  return (
+    <section className="rounded-outer border border-line bg-surface px-6 py-4 sm:px-10 sm:py-6">
+      {title && <h2 className="pt-2 pb-2 text-body font-semibold">{title}</h2>}
+      <div className="flex flex-col divide-y divide-line">{children}</div>
+    </section>
+  )
+}
+
+function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className={`${row} cursor-pointer`}>
+      {label}
+      <input type="checkbox" className="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+    </label>
+  )
+}
+
+function Field({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <label className="flex flex-col gap-2">
+      {label}
+      <input value={value} onChange={(e) => onChange(e.target.value)} autoComplete="off" className="field" />
+    </label>
+  )
+}
+
+/** One radio as a tile. The checked tile takes an ink edge. */
+function Option({ name, checked, onSelect, children }: { name: string; checked: boolean; onSelect: () => void; children: ReactNode }) {
+  return (
+    <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-inner border border-edge bg-bg px-4 text-base font-medium transition-[border-color,box-shadow] duration-(--dur-micro) has-checked:border-ink has-checked:shadow-[inset_0_0_0_1px_var(--color-ink)] has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink">
+      <input type="radio" name={name} className="sr-only" checked={checked} onChange={onSelect} />
+      {children}
+    </label>
+  )
+}
+
+function Choice<T extends string>({
+  label,
+  name,
+  value,
+  options,
+  onChange,
+}: {
+  label: string
+  name: string
+  value: T
+  options: [T, string][]
+  onChange: (v: T) => void
+}) {
+  return (
+    <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <span id={`${name}-label`}>{label}</span>
+      <div role="radiogroup" aria-labelledby={`${name}-label`} className="grid grid-cols-2 gap-2 sm:w-80">
+        {options.map(([id, text]) => (
+          <Option key={id} name={name} checked={value === id} onSelect={() => onChange(id)}>
+            {text}
+          </Option>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function Slider({
+  label,
+  value,
+  note,
+  current,
+  onChange,
+  ...range
+}: {
+  label: string
+  value: string
+  note?: string
+  min: number
+  max: number
+  step: number
+  current: number
+  onChange: (v: number) => void
+}) {
+  return (
+    <label className="flex flex-col gap-3 py-4">
+      <span className="flex flex-wrap justify-between gap-x-4">
+        {label}
+        <span className="text-muted">{value}</span>
+      </span>
+      <input type="range" {...range} value={current} onChange={(e) => onChange(Number(e.target.value))} className="h-8" />
+      {note && <span className="text-base text-muted">{note}</span>}
+    </label>
   )
 }

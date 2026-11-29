@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { appendLog, loadLog, SESSION, testerName } from './eval/log'
 import { loadSettings, saveSettings, type Settings } from './settings'
 import { BlinkLab } from './screens/BlinkLab'
@@ -6,7 +6,6 @@ import { Loop } from './screens/Loop'
 import { ModelProbe } from './screens/ModelProbe'
 import { Results } from './screens/Results'
 import { Setup, type Next } from './screens/Setup'
-import { Backdrop } from './ui/Liquid'
 
 export default function App() {
   const [settings, setSettings] = useState(loadSettings)
@@ -16,6 +15,14 @@ export default function App() {
     saveSettings(s)
   }
   const back = () => setScreen('setup')
+  // The look comes from the settings alone. Layout effect, so the first paint already has the theme.
+  const { theme, textSize, highlight } = settings
+  useLayoutEffect(() => {
+    const d = document.documentElement.dataset
+    d.theme = theme
+    d.text = textSize
+    d.highlightStyle = highlight
+  }, [theme, textSize, highlight])
 
   const page = (() => {
     switch (screen) {
@@ -50,14 +57,14 @@ export default function App() {
         )
       case 'use':
       case 'session':
-        return <Loop settings={settings} session={screen === 'session'} onExit={back} />
+        return <Loop settings={settings} session={screen === 'session'} onChange={update} onExit={back} />
       case 'results':
         return <Results records={loadLog()} onClose={back} />
       case 'probe':
         return (
           <>
             <ModelProbe />
-            <div className="mx-auto max-w-3xl px-10 pb-10">
+            <div className="mx-auto max-w-3xl px-4 pb-10 sm:px-10">
               <button onClick={back} className="btn btn-ghost px-10">
                 Back
               </button>
@@ -67,13 +74,9 @@ export default function App() {
     }
   })()
 
-  // The backdrop drifts only on screens without the camera, so blink detection keeps the full frame budget.
   return (
-    <>
-      <Backdrop live={screen === 'setup' || screen === 'results'} />
-      <div key={screen} className="enter">
-        {page}
-      </div>
-    </>
+    <div key={screen} className="enter">
+      {page}
+    </div>
   )
 }

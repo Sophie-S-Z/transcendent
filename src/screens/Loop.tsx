@@ -3,16 +3,16 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { countKey, rankActions, type Counts } from '../core/predict'
 import { loadEngine, rankWithModel, useModelRanking, type Engine } from '../core/tier1'
-import { applyAction, helpAction, validActions, type Action, type Workspace } from '../core/workspace'
+import { applyAction, helpAction, personalize, validActions, type Action, type Workspace } from '../core/workspace'
 import { appendLog, MODE_LABEL, SESSION, testerName } from '../eval/log'
 import { scenarioById, type Scenario } from '../eval/scenarios'
 import type { Task } from '../eval/tasks'
 import { useScan, useScanTimer } from '../input/useScan'
 import { useSignal } from '../input/useSignal'
-import type { Settings } from '../settings'
+import { STEP_MAX_MS, STEP_MIN_MS, type Settings, type TextSize, type Theme } from '../settings'
 import { acceptWord, draftsFor, keyItems, nextWords } from '../text/entry'
 import { Card } from '../ui/Card'
-import { click } from '../ui/click'
+import { chime, click, speak } from '../ui/sound'
 import { WorkspaceView } from './WorkspaceView'
 
 type Layer =
@@ -22,6 +22,7 @@ type Layer =
   | { kind: 'drafts'; action: Action }
   | { kind: 'typing'; action: Action; text: string; row: number | null }
   | { kind: 'confirm'; action: Action; text?: string }
+  | { kind: 'prefs' }
 
 type Item = { label: string; run: () => void; urgent?: boolean }
 
@@ -48,6 +49,21 @@ const CATEGORIES: [string, (a: Action) => boolean][] = [
   ['Go to an app', (a) => a.verb === 'go'],
   ['Delete', (a) => a.verb === 'delete'],
 ]
+const THEMES: [Theme, string][] = [
+  ['pine', 'Pine calm'],
+  ['contrast', 'High contrast'],
+  ['daylight', 'Daylight'],
+]
+const TEXT_SIZES: [TextSize, string][] = [
+  ['large', 'Large'],
+  ['xl', 'Extra large'],
+]
+/** The option after the current one, so one select steps through a short list. */
+const nextOf = <T,>(list: [T, string][], now: T) => list[(list.findIndex(([v]) => v === now) + 1) % list.length]
+const nameOf = <T,>(list: [T, string][], now: T) => list.find(([v]) => v === now)?.[1]
+const onOff = (b: boolean) => (b ? 'on' : 'off')
+const SELECTED_MS = 2000
+
 const inCategory = (ws: Workspace, name: string) => validActions(ws).filter(CATEGORIES.find(([n]) => n === name)![1])
 
 /** Tier 1 order first, then the Tier 0 order for the rest. */
@@ -56,16 +72,30 @@ const merge = (ids: string[], tier0: Action[]) => [
   ...tier0.filter((a) => !ids.includes(a.id)),
 ]
 
-export function Loop({ settings, session, onExit }: { settings: Settings; session: boolean; onExit: () => void }) {
+export function Loop({
+  settings,
+  session,
+  onChange,
+  onExit,
+}: {
+  settings: Settings
+  session: boolean
+  onChange: (s: Settings) => void
+  onExit: () => void
+}) {
   const { mode, stepMs } = settings
   const baseline = mode === 'baseline'
   const scenario = scenarioById(settings.scenario)
-  const [ws, setWs] = useState(scenario.workspace)
+  // The test session keeps the sample names, so the measured tasks stay the same.
+  const [ws, setWs] = useState(() =>
+    session ? scenario.workspace() : personalize(scenario.workspace(), settings.caregiverName, settings.phrases),
+  )
   const scan = useScan<Layer>({ kind: 'home' })
   const { layer, index, setIndex, version, go, now } = scan
   const [history, setHistory] = useState<Workspace[]>([])
   const [undo, setUndo] = useState<string | null>(null)
   const [glow, setGlow] = useState(false)
+  const [selected, setSelected] = useState<string | null>(null)
   const [trial, setTrial] = useState<Trial | null>(null)
   const [holdout, setHoldout] = useState('')
   const [counts, setCounts] = useState<Counts>({})
@@ -169,6 +199,8 @@ export function Loop({ settings, session, onExit }: { settings: Settings; sessio
     run: () => go({ kind: 'actions', category: name }),
   }))
   const helpItem: Item = { label: 'Call for help', run: () => pick(helpAction), urgent: true }
+  const set = (patch: Partial<Settings>) => onChange({ ...settings, ...patch })
+  const speed = (by: number) => set({ stepMs: Math.min(STEP_MAX_MS, Math.max(STEP_MIN_MS, stepMs + by)) })
 
   const items: Item[] = (() => {
     switch (layer.kind) {
@@ -184,7 +216,18 @@ export function Loop({ settings, session, onExit }: { settings: Settings; sessio
           helpItem,
         ]
       case 'categories':
-        return [...categoryItems, helpItem, { label: 'Back', run: home }]
+        return [...categoryItems, { label: 'Preferences', run: () => go({ kind: 'prefs' }) }, helpItem, { label: 'Back', run: home }]
+      case 'prefs':
+        // Each select changes one preference, and the highlight stays, so the user can select it again.
+        return [
+          { label: `Slower highlight (${(stepMs / 1000).toFixed(1)} s)`, run: () => speed(300) },
+          { label: 'Faster highlight', run: () => speed(-300) },
+          { label: `Look: ${nameOf(THEMES, settings.theme)}`, run: () => set({ theme: nextOf(THEMES, settings.theme)[0] }) },
+          { label: `Text: ${nameOf(TEXT_SIZES, settings.textSize)}`, run: () => set({ textSize: nextOf(TEXT_SIZES, settings.textSize)[0] }) },
+          { label: `Speak what I pick: ${onOff(settings.voice)}`, run: () => set({ voice: !settings.voice }) },
+          { label: `Read each item aloud: ${onOff(settings.readAloud)}`, run: () => set({ readAloud: !settings.readAloud }) },
+          { label: 'Back', run: home },
+        ]
       case 'actions':
         return [
           ...inCategory(ws, layer.category).map((a) => ({ label: a.label, run: () => pick(a) })),
@@ -215,20 +258,36 @@ export function Loop({ settings, session, onExit }: { settings: Settings; sessio
     }
   })()
 
-  const onSelect = () => {
+  // A blink select plays the chime and speaks the label while the eyes are still closed. A key press clicks.
+  const onSelect = (blink: boolean) => {
     const item = items[index]
     if (!item) return
-    if (settings.sound) click()
+    if (settings.sound) (blink ? chime : click)()
+    if (blink && settings.voice) speak(item.label)
     addToTrial({ signals: 1 })
     setGlow(true)
     setTimeout(() => setGlow(false), 250)
+    setSelected(item.label)
     item.run()
   }
 
-  const { videoRef, progress, paused, status, error } = useSignal(onSelect, settings.blink, settings.camera)
+  useEffect(() => {
+    if (!selected) return
+    const id = setTimeout(() => setSelected(null), SELECTED_MS)
+    return () => clearTimeout(id)
+  }, [selected])
 
-  // The highlight moves in rank order at the speed the user sets (T7).
-  useScanTimer(scan, items.length, stepMs, paused)
+  const { videoRef, progress, paused, status, error, closedAt } = useSignal(onSelect, settings.blink, settings.camera)
+
+  // The highlight moves in rank order at the speed the user sets (T7). It locks while the eyes are closed.
+  const ms = useScanTimer(scan, items.length, { stepMs, paused, closedAt, graceMs: settings.graceMs })
+  const closed = closedAt !== null
+
+  // Auditory scanning: the voice names each item when the highlight arrives and the eyes are open.
+  const label = items[index]?.label
+  useEffect(() => {
+    if (settings.readAloud && !closed && !paused && label) speak(label)
+  }, [settings.readAloud, closed, paused, label, index, version])
 
   const startTrial = (task: Task) => {
     setWs(task.start())
@@ -246,13 +305,14 @@ export function Loop({ settings, session, onExit }: { settings: Settings; sessio
     drafts: 'Choose a reply',
     typing: 'Write',
     confirm: 'Confirm',
+    prefs: 'Preferences',
   }[layer.kind]
 
   return (
     <main className="flex min-h-dvh flex-col gap-8 px-8 py-6 xl:px-12">
       <header className="flex flex-wrap items-center gap-6 border-b border-line pb-5">
         <h1 className="text-xl font-semibold tracking-tight">Transcendent</h1>
-        <span className="text-muted">{MODE_LABEL[mode]}</span>
+        {session && <span className="text-muted">{MODE_LABEL[mode]}</span>}
         {modelStatus && !engine && <span className="max-w-md truncate text-muted">{modelStatus}</span>}
         {status === 'error' && <span>Camera error: {error}. Use any key.</span>}
         <div className="ml-auto flex items-center gap-6">
@@ -284,7 +344,7 @@ export function Loop({ settings, session, onExit }: { settings: Settings; sessio
           <WorkspaceView ws={ws} />
         </section>
 
-        <section className="flex flex-col gap-5">
+        <section className="order-first flex flex-col gap-5 lg:order-none">
           <h2 className="text-lg text-muted">{thinking ? 'Thinking' : title}</h2>
           {layer.kind === 'typing' && (
             <p className="min-h-20 rounded-[14px] border border-line bg-bg/60 px-5 py-4 font-mono text-2xl">{layer.text || ' '}▌</p>
@@ -294,12 +354,12 @@ export function Loop({ settings, session, onExit }: { settings: Settings; sessio
             <div className="grid grid-cols-6 gap-4">
               {items.map((it, i) => (
                 <div key={it.label} className="enter" style={stagger(i)}>
-                  <Card label={it.label} highlight={i === index} progress={progress} />
+                  <Card label={it.label} highlight={i === index} progress={progress} ms={ms} closed={closed} />
                 </div>
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-4 xl:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {items.map((it, i) => (
                 <div
                   key={`${version}-${i}`}
@@ -312,6 +372,8 @@ export function Loop({ settings, session, onExit }: { settings: Settings; sessio
                     urgent={it.urgent}
                     highlight={i === index}
                     progress={progress}
+                    ms={ms}
+                    closed={closed}
                   />
                 </div>
               ))}
@@ -321,6 +383,10 @@ export function Loop({ settings, session, onExit }: { settings: Settings; sessio
       </div>
 
       {glow && <div aria-hidden className="pulse pointer-events-none fixed inset-0" />}
+
+      <p role="status" className="pointer-events-none fixed inset-x-0 top-6 flex justify-center">
+        {selected && <span className="enter rounded-full border border-accent bg-surface px-6 py-3 text-2xl">Selected: {selected}</span>}
+      </p>
 
       {paused && (
         <div className="fixed inset-0 flex flex-col items-center justify-center gap-6 bg-bg/95 p-8 text-center">

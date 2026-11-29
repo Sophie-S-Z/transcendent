@@ -8,7 +8,7 @@ import { useScan, useScanTimer } from '../../src/input/useScan'
 import { useSignal } from '../../src/input/useSignal'
 import { keyItems } from '../../src/text/entry'
 import { Card } from '../../src/ui/Card'
-import { click } from '../../src/ui/click'
+import { click } from '../../src/ui/sound'
 import { Ring } from '../../src/ui/Ring'
 import { GROUPS, readProblem, signature, toActions, type AppAction, type AppWindow, type LogRow } from './appActions'
 
@@ -175,10 +175,10 @@ export function Predict({ blink }: { blink: BlinkConfig }) {
   })
 
   // A held blink selects when the eyes open. A hold of 3 seconds stops the scan and selects nothing.
-  const { videoRef, progress, paused, status, error } = useSignal(onSelect, blink, true, () => stopRef.current())
+  const { videoRef, progress, paused, status, error, closedAt } = useSignal(onSelect, blink, true, () => stopRef.current())
 
   // The highlight moves every 1.2 s.
-  useScanTimer(scan, items.length, STEP_MS, layer.kind === 'paused' || paused)
+  const ms = useScanTimer(scan, items.length, { stepMs: STEP_MS, paused: layer.kind === 'paused' || paused, closedAt })
 
   const exportCsv = () => downloadCsv(toCsv(['time', 'app', 'label', 'risk'], log.map((r) => [r.time, r.app, r.label, r.risk])))
 
@@ -219,7 +219,7 @@ export function Predict({ blink }: { blink: BlinkConfig }) {
             className="enter"
             style={{ '--i': i } as CSSProperties}
           >
-            <Card compact label={it.label} highlight={i === index} progress={progress} />
+            <Card compact label={it.label} highlight={i === index} progress={progress} ms={ms} closed={closedAt !== null} />
           </div>
         ))}
       </div>

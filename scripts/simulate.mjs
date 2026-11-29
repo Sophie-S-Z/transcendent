@@ -106,7 +106,7 @@ async function runTask(button, path) {
 for (const mode of ['baseline', 'tier0']) {
   await page.goto(URL)
   await page.evaluate(
-    ([m, s]) => localStorage.setItem('transcendent.settings', JSON.stringify({ camera: false, stepMs: s, sound: false, mode: m, tester: 'simulated' })),
+    ([m, s]) => localStorage.setItem('transcendent.settings', JSON.stringify({ camera: false, stepMs: s, sound: false, voice: false, testMode: true, mode: m, tester: 'simulated' })),
     [mode, STEP_MS],
   )
   await page.reload()
