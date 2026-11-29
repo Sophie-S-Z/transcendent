@@ -7,6 +7,7 @@ import { ModelProbe } from './screens/ModelProbe'
 import { Results } from './screens/Results'
 import { Setup, type Next } from './screens/Setup'
 import { Backdrop } from './ui/Shaders'
+import { Tour } from './ui/Tour'
 
 export default function App() {
   const [settings, setSettings] = useState(loadSettings)
@@ -75,13 +76,17 @@ export default function App() {
     }
   })()
 
+  // The tour opens on the setup screen until the user finishes or skips it. It uses the camera when the camera is on.
+  const touring = screen === 'setup' && !settings.tourSeen
   // The backdrop drifts only on screens without the camera, so blink detection keeps the full frame budget.
+  const still = touring && settings.camera
   return (
     <>
-      <Backdrop theme={theme} live={screen === 'setup' || screen === 'results' || screen === 'probe'} />
-      <div key={screen} className="enter">
+      <Backdrop theme={theme} live={!still && (screen === 'setup' || screen === 'results' || screen === 'probe')} />
+      <div key={screen} className="enter" inert={touring}>
         {page}
       </div>
+      {touring && <Tour settings={settings} onClose={() => update({ ...settings, tourSeen: true })} />}
     </>
   )
 }

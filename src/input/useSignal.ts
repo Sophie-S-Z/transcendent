@@ -12,8 +12,9 @@ const NO_FACE_PAUSE_MS = 2000
  * The app pauses when the camera sees no face for 2 seconds (T4).
  * During the pause, the next select only ends the pause.
  * With onLong, a held blink selects when the eyes open, and a hold of 3 seconds calls onLong and selects nothing.
+ * With facePause false, the app does not pause when the camera sees no face.
  */
-export function useSignal(onSelect: (blink: boolean) => void, blink: BlinkConfig, camera: boolean, onLong?: () => void) {
+export function useSignal(onSelect: (blink: boolean) => void, blink: BlinkConfig, camera: boolean, onLong?: () => void, facePause = true) {
   const [progress, setProgress] = useState(0)
   const [paused, setPaused] = useState(false)
   const [closedAt, setClosedAt] = useState<number | null>(null)
@@ -60,7 +61,7 @@ export function useSignal(onSelect: (blink: boolean) => void, blink: BlinkConfig
       setClosedAt(null)
       machine.current = initialBlink
       lastFace.current ??= t
-      if (!pausedRef.current && t - lastFace.current >= NO_FACE_PAUSE_MS) {
+      if (facePause && !pausedRef.current && t - lastFace.current >= NO_FACE_PAUSE_MS) {
         pausedRef.current = true
         setPaused(true)
       }

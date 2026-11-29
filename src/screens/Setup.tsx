@@ -40,8 +40,9 @@ export function Setup({ settings, onChange, onNext }: { settings: Settings; onCh
   return (
     <main className="mx-auto grid min-h-dvh max-w-6xl grid-cols-[minmax(0,1fr)] gap-10 px-4 py-10 sm:px-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16 lg:py-16">
       <section className="flex flex-col items-start gap-10 lg:sticky lg:top-16 lg:self-start">
-        <ChromeMark size={168} live />
-        <div className="flex flex-col gap-5">
+        {/* The mark is still while the tour uses the camera. */}
+        <ChromeMark size={168} live={settings.tourSeen || !settings.camera} />
+        <div data-tour="welcome" className="flex flex-col gap-5">
           <p className="caption flex items-center gap-3">
             <span aria-hidden className="dot" />
             {greeting(name)}
@@ -53,7 +54,7 @@ export function Setup({ settings, onChange, onNext }: { settings: Settings; onCh
             Hold a blink to choose the lit card. Any key or switch works too. Nothing you see or say leaves this device.
           </p>
         </div>
-        <div className="flex w-full flex-col gap-3 sm:w-auto">
+        <div data-tour="start" className="flex w-full flex-col gap-3 sm:w-auto">
           <button className="btn lit min-h-18 px-16 text-body" onClick={() => onNext('use')}>
             Start
           </button>
@@ -62,7 +63,7 @@ export function Setup({ settings, onChange, onNext }: { settings: Settings; onCh
       </section>
 
       <div className="flex flex-col gap-6 text-lg">
-        <Group title="Your blink">
+        <Group title="Your blink" tour="blink">
           <label className={row}>
             <span>The camera only sees when your eyes close, and no video leaves this device.</span>
             <input type="checkbox" className="switch" checked={settings.camera} onChange={(e) => set({ camera: e.target.checked })} />
@@ -82,7 +83,7 @@ export function Setup({ settings, onChange, onNext }: { settings: Settings; onCh
           )}
         </Group>
 
-        <Group title="Custom">
+        <Group title="Custom" tour="custom">
           <div className="grid gap-4 py-4 sm:grid-cols-2">
             <Field label="Your first name" value={settings.userName} onChange={(userName) => set({ userName })} />
             <Field label="Caregiver’s first name" value={settings.caregiverName} onChange={(caregiverName) => set({ caregiverName })} />
@@ -107,11 +108,11 @@ export function Setup({ settings, onChange, onNext }: { settings: Settings; onCh
           </div>
         </Group>
 
-        <Group title="Help on a phone">
+        <Group title="Help on a phone" tour="phone">
           <Phone topic={settings.alertTopic} onChange={(alertTopic) => set({ alertTopic })} />
         </Group>
 
-        <Group title="Comfort">
+        <Group title="Comfort" tour="comfort">
           <div className="flex flex-col gap-3 py-4">
             <span id="theme-label">Theme</span>
             <div role="radiogroup" aria-labelledby="theme-label" className="grid gap-2 sm:grid-cols-3">
@@ -179,6 +180,15 @@ export function Setup({ settings, onChange, onNext }: { settings: Settings; onCh
         </Group>
 
         <Group>
+          <div className={`${row} flex-wrap`}>
+            <span className="flex flex-col gap-1">
+              Getting started tour
+              <span className="text-base text-muted">A short guide to the main parts of the app.</span>
+            </span>
+            <button className="btn btn-ghost" onClick={() => set({ tourSeen: false })}>
+              Show the tour
+            </button>
+          </div>
           <Toggle
             label="Test mode"
             note="For research sessions. It shows timed tasks, results, and the model speed test."
@@ -258,9 +268,10 @@ export function Setup({ settings, onChange, onNext }: { settings: Settings; onCh
   )
 }
 
-function Group({ title, children }: { title?: string; children: ReactNode }) {
+/** A section of settings. tour is the name the getting started tour uses to light it. */
+function Group({ title, tour, children }: { title?: string; tour?: string; children: ReactNode }) {
   return (
-    <section className="glass rounded-outer border border-line px-6 py-4 sm:px-10 sm:py-6">
+    <section data-tour={tour} className="glass rounded-outer border border-line px-6 py-4 sm:px-10 sm:py-6">
       {title && <h2 className="display pt-2 pb-2 text-heading">{title}</h2>}
       <div className="flex flex-col divide-y divide-line">{children}</div>
     </section>

@@ -38,6 +38,8 @@ export type Settings = {
   phrases: string[]
   /** The ntfy topic of the paired phone. "Call for help" also alerts this phone. Empty means no phone. */
   alertTopic: string
+  /** True after the user finishes or skips the getting started tour. Until then, the tour opens on the setup screen. */
+  tourSeen: boolean
   /** Shows the test session, the results, the model test, the scenario, the mode, and the tester fields. */
   testMode: boolean
   mode: Mode
@@ -66,6 +68,7 @@ export const DEFAULTS: Settings = {
   caregiverName: '',
   phrases: [],
   alertTopic: '',
+  tourSeen: false,
   testMode: false,
   mode: 'tier0',
   tester: '',
