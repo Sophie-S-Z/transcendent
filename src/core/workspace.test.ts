@@ -98,9 +98,15 @@ describe('personalize', () => {
 
   it('names the caregiver and puts the user phrases first', () => {
     const ws = personalize(sampleWorkspace(), ' Maya ', ['Please open the window', ' '])
-    expect(chat(ws).contact).toBe('Maya')
+    expect(chat(ws).contact).toBe('Maya (caregiver)')
     expect(chat(ws).drafts[0]).toBe('Please open the window')
     expect(chat(ws).drafts).toContain('I need water.')
+    expect(chat(ws).drafts).toContain('Thank you, Maya.')
+    expect(JSON.stringify(ws)).not.toMatch(/\bSam\b/)
+  })
+
+  it('keeps quotes and dollar signs in the name as typed', () => {
+    expect(chat(personalize(sampleWorkspace(), 'Jo "J$&" Lee', [])).contact).toBe('Jo "J$&" Lee (caregiver)')
   })
 
   it('keeps the sample when nothing is set', () => {

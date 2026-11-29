@@ -1,7 +1,7 @@
 // The setup screen for the caregiver. It uses the mouse.
 import type { ReactNode } from 'react'
 import { GRACE_MAX_MS, PHRASES_MAX, STEP_MAX_MS, STEP_MIN_MS, THEMES, type Settings } from '../settings'
-import { loadLog, MODE_LABEL, type Mode } from '../eval/log'
+import { loadLog, MODE_HINT, MODE_LABEL, type Mode } from '../eval/log'
 import { scenarioById, SCENARIOS } from '../eval/scenarios'
 import { ChromeMark } from '../ui/Shaders'
 
@@ -51,9 +51,12 @@ export function Setup({ settings, onChange, onNext }: { settings: Settings; onCh
             Hold a blink to choose the lit card. Any key or switch works too. Nothing you see or say leaves this device.
           </p>
         </div>
-        <button className="btn lit min-h-18 w-full px-16 text-body sm:w-auto" onClick={() => onNext('use')}>
-          Start
-        </button>
+        <div className="flex w-full flex-col gap-3 sm:w-auto">
+          <button className="btn lit min-h-18 px-16 text-body" onClick={() => onNext('use')}>
+            Start
+          </button>
+          <p className="text-base text-muted">For everyday use. Nothing is timed or recorded.</p>
+        </div>
       </section>
 
       <div className="flex flex-col gap-6 text-lg">
@@ -77,7 +80,7 @@ export function Setup({ settings, onChange, onNext }: { settings: Settings; onCh
           )}
         </Group>
 
-        <Group title="Make it yours">
+        <Group title="Custom">
           <div className="grid gap-4 py-4 sm:grid-cols-2">
             <Field label="Your first name" value={settings.userName} onChange={(userName) => set({ userName })} />
             <Field label="Caregiver’s first name" value={settings.caregiverName} onChange={(caregiverName) => set({ caregiverName })} />
@@ -180,28 +183,24 @@ export function Setup({ settings, onChange, onNext }: { settings: Settings; onCh
             onChange={(testMode) => set({ testMode })}
           />
           {settings.testMode && (
-            <div className="flex flex-col gap-4 py-4">
-              <div className="flex flex-wrap gap-3">
-                <button className="btn btn-ghost" onClick={() => onNext('session')}>
-                  Start test session
-                </button>
-                <button className="btn btn-ghost" onClick={() => onNext('results')}>
-                  Results
-                </button>
-                <button className="btn btn-ghost" onClick={() => onNext('probe')}>
-                  Model speed test
-                </button>
-              </div>
-              <select value={scenario.id} onChange={(e) => set({ scenario: e.target.value })} aria-label="Scenario" className="field">
-                {SCENARIOS.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-              <p className="-mt-1 text-base text-muted">
-                {scenario.profile} Signal: {scenario.signal.toLowerCase()}.
+            <div className="flex flex-col gap-6 py-4">
+              <p className="text-base text-muted">
+                “Start” at the top is for everyday use, and it records nothing. A test session adds an observer bar: you pick a task, the
+                user does it, and Results keeps the signals and the time, done or not.
               </p>
+              <label className="flex flex-col gap-2">
+                1. Scenario
+                <select value={scenario.id} onChange={(e) => set({ scenario: e.target.value })} className="field">
+                  {SCENARIOS.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+                <span className="text-base text-muted">
+                  {scenario.profile} Signal: {scenario.signal.toLowerCase()}.
+                </span>
+              </label>
               {scenario.id === 'setup' && (
                 <ul className="flex flex-col gap-1 text-base">
                   {checklist.map(([label, done]) => (
@@ -215,21 +214,39 @@ export function Setup({ settings, onChange, onNext }: { settings: Settings; onCh
                   ))}
                 </ul>
               )}
-              <div role="radiogroup" aria-label="Mode" className="grid gap-2 sm:grid-cols-3">
-                {MODES.map((mode) => (
-                  <Option key={mode} name="mode" checked={settings.mode === mode} onSelect={() => set({ mode })}>
-                    {MODE_LABEL[mode]}
-                  </Option>
-                ))}
+              <div className="flex flex-col gap-2">
+                <span id="mode-label">2. How the app picks the cards</span>
+                <div role="radiogroup" aria-labelledby="mode-label" aria-describedby="mode-hint" className="grid gap-2 sm:grid-cols-3">
+                  {MODES.map((mode) => (
+                    <Option key={mode} name="mode" checked={settings.mode === mode} onSelect={() => set({ mode })} hint={MODE_HINT[mode]}>
+                      {MODE_LABEL[mode]}
+                    </Option>
+                  ))}
+                </div>
+                <span id="mode-hint" className="text-base text-muted">
+                  {MODE_HINT[settings.mode]}
+                </span>
               </div>
-              {settings.mode === 'tier1' && <p className="text-base text-muted">Tier 1 needs WebGPU.</p>}
-              <input
-                value={settings.tester}
-                onChange={(e) => set({ tester: e.target.value })}
-                placeholder="Tester name or code (optional)"
-                aria-label="Tester name or code"
-                className="field"
-              />
+              <label className="flex flex-col gap-2">
+                3. Tester
+                <input
+                  value={settings.tester}
+                  onChange={(e) => set({ tester: e.target.value })}
+                  placeholder="Name or code (optional)"
+                  className="field"
+                />
+              </label>
+              <div className="flex flex-wrap gap-3">
+                <button className="btn lit" onClick={() => onNext('session')}>
+                  Start test session
+                </button>
+                <button className="btn btn-ghost" onClick={() => onNext('results')}>
+                  Results
+                </button>
+                <button className="btn btn-ghost" onClick={() => onNext('probe')} title="Measures how fast the Tier 1 model ranks on this device.">
+                  Model speed test
+                </button>
+              </div>
             </div>
           )}
         </Group>
@@ -268,10 +285,22 @@ function Field({ label, value, onChange }: { label: string; value: string; onCha
   )
 }
 
-/** One radio as a tile. The checked tile takes an ink edge. */
-function Option({ name, checked, onSelect, children }: { name: string; checked: boolean; onSelect: () => void; children: ReactNode }) {
+/** One radio as a tile. The checked tile takes an ink edge. A hint shows when the pointer rests on it. */
+function Option({
+  name,
+  checked,
+  onSelect,
+  hint,
+  children,
+}: {
+  name: string
+  checked: boolean
+  onSelect: () => void
+  hint?: string
+  children: ReactNode
+}) {
   return (
-    <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-inner border border-edge bg-surface px-4 text-base font-medium transition-[border-color,box-shadow] duration-(--dur-micro) has-checked:border-ink has-checked:shadow-[inset_0_0_0_1px_var(--color-ink)] has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink">
+    <label title={hint} className="flex min-h-14 cursor-pointer items-center gap-3 rounded-inner border border-edge bg-surface px-4 text-base font-medium transition-[border-color,box-shadow] duration-(--dur-micro) has-checked:border-ink has-checked:shadow-[inset_0_0_0_1px_var(--color-ink)] has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink">
       <input type="radio" name={name} className="sr-only" checked={checked} onChange={onSelect} />
       {children}
     </label>

@@ -5,6 +5,12 @@ import { toCsv as csv } from '../core/csv'
 export type Mode = 'baseline' | 'tier0' | 'tier1'
 
 export const MODE_LABEL: Record<Mode, string> = { baseline: 'Baseline keyboard', tier0: 'Tier 0 rules', tier1: 'Tier 1 model' }
+/** What each mode does, in one or two sentences, for the setup screen and the results. */
+export const MODE_HINT: Record<Mode, string> = {
+  tier0: 'Fixed rules on this device put the most likely next actions first. It works at once, with no download.',
+  tier1: 'A small language model in the browser ranks the actions. It needs WebGPU and a one-time download. Until it is ready, Tier 0 ranks.',
+  baseline: 'No prediction. The user goes through groups of actions and types each letter. It is the comparison for the two tiers.',
+}
 
 export type TaskRecord = {
   session: string

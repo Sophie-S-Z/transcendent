@@ -426,7 +426,7 @@ function Scan({ tab, origin, settings }: { tab: Tab; origin: string | null; sett
   }, [])
 
   // A held blink selects when the eyes open. A hold of 3 seconds stops the scan and selects nothing.
-  const { videoRef, progress, paused, status, error, closedAt } = useSignal(onSelect, settings.blink, settings.camera, () => stopRef.current())
+  const { videoRef, progress, paused, status, error, closedAt, selects } = useSignal(onSelect, settings.blink, settings.camera, () => stopRef.current())
 
   // The page outlines the element of the highlighted card. Text entry and confirm outline their target.
   const target = layer.kind === 'typing' || layer.kind === 'confirm' ? layer.action.id : (items[index]?.target ?? null)
@@ -435,7 +435,7 @@ function Scan({ tab, origin, settings }: { tab: Tab; origin: string | null; sett
   }, [target, page])
 
   // The highlight moves at the speed the user sets.
-  const ms = useScanTimer(scan, items.length, { stepMs: settings.stepMs, paused: layer.kind === 'paused' || paused, closedAt })
+  const { ms, spent } = useScanTimer(scan, items.length, { stepMs: settings.stepMs, paused: layer.kind === 'paused' || paused, closedAt, selects })
 
   const title = {
     home: 'Next action',
@@ -483,7 +483,7 @@ function Scan({ tab, origin, settings }: { tab: Tab; origin: string | null; sett
       <div className={layer.kind === 'typing' && layer.row !== null ? 'grid grid-cols-3 gap-3' : 'flex flex-col gap-3'}>
         {(page || layer.kind === 'paused' ? items : []).map((it, i) => (
           <div key={`${version}-${i}`} className="enter" style={{ '--i': i } as CSSProperties}>
-            <Card label={it.label} highlight={i === index} progress={progress} ms={ms} closed={closedAt !== null} />
+            <Card label={it.label} highlight={i === index} progress={progress} ms={ms} spent={spent} closed={closedAt !== null} />
           </div>
         ))}
       </div>

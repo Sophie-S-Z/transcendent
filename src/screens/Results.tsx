@@ -1,13 +1,14 @@
 // The results screen for the observer and the judges (T15). It shows signals and time next to the baseline.
 import { Fragment } from 'react'
 import { downloadCsv } from '../core/csv'
-import { median, MODE_LABEL, savingPct, summarize, toCsv, type Mode, type TaskRecord } from '../eval/log'
+import { median, MODE_HINT, MODE_LABEL, savingPct, summarize, toCsv, type Mode, type TaskRecord } from '../eval/log'
 import { SCENARIOS } from '../eval/scenarios'
 import { TASKS } from '../eval/tasks'
 
 const ORDER: Mode[] = ['baseline', 'tier0', 'tier1']
 
 const pct = (x: number) => `${Math.round(x * 100)}%`
+const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
 export function Results({ records, onClose }: { records: TaskRecord[]; onClose: () => void }) {
   const summaries = summarize(records).sort((a, b) => ORDER.indexOf(a.mode) - ORDER.indexOf(b.mode))
@@ -44,14 +45,17 @@ export function Results({ records, onClose }: { records: TaskRecord[]; onClose: 
         </button>
       </header>
 
-      {summaries.length === 0 ? (
-        <p className="text-body">No completed tasks yet. Run a session first.</p>
+      {records.length === 0 ? (
+        <p className="text-body">No tasks yet. Turn on Test mode and start a test session.</p>
       ) : (
         <>
+          {summaries.length > 0 && (
+            <p className="text-muted">The numbers below use completed tasks only. Every attempt, done or not, is in “All attempts”.</p>
+          )}
           <section className="grid gap-4 md:grid-cols-3">
             {summaries.map((s) => (
               <article key={s.mode} className="flex flex-col gap-4 glass rounded-outer border border-line p-6 sm:p-8">
-                <div>
+                <div title={MODE_HINT[s.mode]}>
                   <h2 className="text-body font-semibold">{MODE_LABEL[s.mode]}</h2>
                   <p className="text-muted">{s.tasks} tasks</p>
                 </div>
@@ -121,10 +125,50 @@ export function Results({ records, onClose }: { records: TaskRecord[]; onClose: 
               ))}
             </tbody>
           </table>
+
+          <History records={records} title={title} />
         </>
       )}
 
       <p className="text-muted">Report the real numbers. With fewer than 5 testers, make no statistical claim.</p>
     </main>
+  )
+}
+
+/** Every task attempt, newest session first. Each one says if the task was done or not. */
+function History({ records, title }: { records: TaskRecord[]; title: (id: number | string) => string }) {
+  const sessions = new Map<string, TaskRecord[]>()
+  for (const r of records) sessions.set(r.session, [...(sessions.get(r.session) ?? []), r])
+  return (
+    <section className="flex flex-col gap-6">
+      <h2 className="display text-heading">All attempts</h2>
+      {[...sessions].reverse().map(([id, rs]) => {
+        const done = rs.filter((r) => r.completed).length
+        return (
+          <article key={id} className="glass flex flex-col gap-3 rounded-outer border border-line p-6 sm:p-8">
+            <p className="flex flex-wrap gap-x-4 text-muted">
+              <span className="text-ink">{when(rs[0].startedAt)}</span>
+              <span>Tester: {rs[0].tester}</span>
+              <span>
+                {done} done, {rs.length - done} not done
+              </span>
+            </p>
+            <ul className="flex flex-col divide-y divide-line">
+              {[...rs].reverse().map((r) => (
+                <li key={`${r.startedAt}-${r.task}`} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-2.5">
+                  <span className={`w-24 shrink-0 font-semibold ${r.completed ? 'text-accent' : 'text-muted'}`}>
+                    {r.completed ? '✓ Done' : '○ Not done'}
+                  </span>
+                  <span className="mr-auto">{title(r.task)}</span>
+                  <span className="text-muted">
+                    {MODE_LABEL[r.mode]}, {r.signals} signals, {(r.ms / 1000).toFixed(1)} s
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </article>
+        )
+      })}
+    </section>
   )
 }

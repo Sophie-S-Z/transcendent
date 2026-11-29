@@ -147,18 +147,22 @@ export function filterValid(ws: Workspace, ids: string[]): Action[] {
   return [...new Set(ids)].flatMap((id) => byId.get(id) ?? [])
 }
 
+/** Puts the caregiver's name in place of "Sam", the caregiver in the sample data. An empty name keeps the text. */
+export function withCaregiver(text: string, caregiver: string): string {
+  const name = caregiver.trim()
+  return name ? text.replace(/\bSam\b/g, () => name) : text
+}
+
 /**
- * Puts the caregiver's name on the caregiver chat and the user's own phrases first in its replies.
- * The test sessions do not use it, so the measured tasks stay the same.
+ * Puts the caregiver's name everywhere the sample data says "Sam", and the user's own phrases first in the caregiver chat's replies.
+ * The test sessions pass no phrases, so the measured reply lists stay the same.
  */
 export function personalize(ws: Workspace, caregiver: string, phrases: string[]): Workspace {
-  const name = caregiver.trim()
+  const named: Workspace = JSON.parse(withCaregiver(JSON.stringify(ws), JSON.stringify(caregiver.trim()).slice(1, -1)))
   const own = phrases.map((p) => p.trim()).filter(Boolean)
   return {
-    ...ws,
-    threads: ws.threads.map((t) =>
-      t.id === CAREGIVER ? { ...t, contact: name || t.contact, drafts: [...new Set([...own, ...t.drafts])] } : t,
-    ),
+    ...named,
+    threads: named.threads.map((t) => (t.id === CAREGIVER ? { ...t, drafts: [...new Set([...own, ...t.drafts])] } : t)),
   }
 }
 
