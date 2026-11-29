@@ -136,7 +136,7 @@ export function BlinkLab({
     <main className="mx-auto flex min-h-dvh max-w-6xl flex-col gap-10 px-4 py-10 sm:px-10">
       <header className="flex flex-wrap items-baseline justify-between gap-4 border-b border-line pb-6">
         <h1 className="display text-title">Calibrate my blink</h1>
-        <span className="eyebrow flex items-center gap-2">
+        <span className="caption flex items-center gap-2">
           {status === 'ready' && <span aria-hidden className="dot live" />}
           {status === 'loading' && <DitherLoader size={24} />}
           {status === 'ready' ? 'Camera on' : status === 'loading' ? 'Starting the camera' : 'Error'}
@@ -194,7 +194,7 @@ export function BlinkLab({
         </section>
 
         <section className="flex min-w-0 flex-col gap-6">
-          {STEP[stage.name] && <p className="eyebrow">{STEP[stage.name]}</p>}
+          {STEP[stage.name] && <p className="caption">{STEP[stage.name]}</p>}
           <p className="display text-title">{PROMPT[stage.name]}</p>
           {busy && <p className="font-mono text-muted">{Math.ceil(remaining / 1000)} s left</p>}
           {gate && (

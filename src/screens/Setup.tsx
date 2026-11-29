@@ -40,12 +40,12 @@ export function Setup({ settings, onChange, onNext }: { settings: Settings; onCh
       <section className="flex flex-col items-start gap-10 lg:sticky lg:top-16 lg:self-start">
         <ChromeMark size={168} live />
         <div className="flex flex-col gap-5">
-          <p className="eyebrow flex items-center gap-3">
+          <p className="caption flex items-center gap-3">
             <span aria-hidden className="dot" />
-            Transcendent · {greeting(name)}
+            {greeting(name)}
           </p>
           <h1 className="display text-hero">
-            Say it with one <em>blink</em>.
+            Say it with one blink.
           </h1>
           <p className="max-w-[34ch] text-xl text-muted">
             Hold a blink to choose the lit card. Any key or switch works too. Nothing you see or say leaves this device.

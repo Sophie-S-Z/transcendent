@@ -309,12 +309,12 @@ export function Loop({
       <header className="flex flex-wrap items-center gap-6 border-b border-line pb-5">
         <h1 className="display text-heading">Transcendent</h1>
         {settings.camera && status === 'ready' && (
-          <span className="eyebrow flex items-center gap-2">
+          <span className="caption flex items-center gap-2">
             <span aria-hidden className="dot" />
             Camera on
           </span>
         )}
-        {session && <span className="eyebrow">{MODE_LABEL[mode]}</span>}
+        {session && <span className="caption">{MODE_LABEL[mode]}</span>}
         {modelStatus && !engine && <span className="max-w-md truncate text-muted">{modelStatus}</span>}
         {status === 'error' && <span>Camera error: {error}. Use any key.</span>}
         <div className="ml-auto flex items-center gap-6">
@@ -347,12 +347,12 @@ export function Loop({
         </section>
 
         <section className="order-first flex flex-col gap-5 lg:order-none">
-          <h2 className="eyebrow flex min-h-10 items-center gap-3">
+          <h2 className="caption flex min-h-10 items-center gap-3">
             {thinking && <DitherLoader size={32} />}
             {thinking ? 'Thinking' : title}
           </h2>
           {layer.kind === 'typing' && (
-            <p className="min-h-20 glass rounded-inner border border-line px-5 py-4 font-mono text-2xl">{layer.text || ' '}▌</p>
+            <p className="min-h-20 glass rounded-inner border border-line px-5 py-4 text-2xl">{layer.text || ' '}▌</p>
           )}
           {layer.kind === 'confirm' && layer.text && <p className="text-2xl">“{layer.text}”</p>}
           {layer.kind === 'typing' && layer.row !== null ? (
