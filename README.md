@@ -9,10 +9,10 @@
 
 | An 8-word reply to Mom | Signals |
 | --- | --- |
-| Scanning keyboard | 83 |
+| Scanning keyboard | 81 |
 | Transcendent | 3 |
 
-The counts come from a simulated user that never makes a mistake. Over all 10 test tasks, the median was 16 signals on the keyboard and 3 with Transcendent. See [Evaluation](#evaluation).
+The counts come from a simulated user that never makes a mistake. Over all 10 test tasks, the median was 15 signals on the keyboard and 3 with Transcendent. See [Evaluation](#evaluation).
 
 All processing occurs in the browser. No camera frame and no workspace content leaves the device. There is no server and no account. The build adds a Content Security Policy that allows scripts from the site only, and network requests only to the Tier 1 model hosts and to ntfy.sh for the optional phone alert.
 
@@ -121,7 +121,7 @@ The baseline mode uses the same workspace with fixed category menus and the scan
 
 During a test task in Tier 0 or Tier 1, the header shows the baseline count for the same task next to the live count: the measured median when the log has one, else the simulated best case.
 
-`npm run simulate` runs a simulated user that uses only the space bar and always selects the correct item. Its counts are the lowest possible for this design. They are not results from people. On 29 November, the median was 16 signals for the baseline and 3 signals for Tier 0.
+`npm run simulate` runs a simulated user that uses only the space bar and always selects the correct item. Its counts are the lowest possible for this design. They are not results from people. On 29 November, the median was 15 signals for the baseline and 3 signals for Tier 0.
 
 A scanning user pays in seconds, because each item waits for the highlight. At a 300 ms step, Tier 0 takes less time than the baseline on 9 of the 10 tasks. Task 6 (archive a read email) takes 3.3 s against 2.6 s, because the goal is not in the predictions and "Something else" adds one select before the groups.
 
