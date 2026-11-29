@@ -96,6 +96,12 @@ export function helpDone(ws: Workspace): boolean {
   return last?.from === 'me' && last.text === HELP_TEXT
 }
 
+/**
+ * Baseline signals for each of the 10 tasks from `npm run simulate`: a perfect user on the scanning keyboard.
+ * The live count compares with these numbers until the log has a measured baseline for the task.
+ */
+export const KEYBOARD_BEST: Record<number, number> = { 1: 5, 2: 47, 3: 35, 4: 4, 5: 6, 6: 4, 7: 44, 8: 4, 9: 83, 10: 26 }
+
 export const TASKS: Task[] = TASK_LIST.map((t) => ({ ...t, start: sampleWorkspace }))
 
 /** Applies a list of action IDs to the sample state. */

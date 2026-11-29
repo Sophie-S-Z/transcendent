@@ -16,13 +16,13 @@ const PATHS = {
   tier0: {
     1: [LUNCH, 'Accept invitation', 'Confirm: Accept invitation'],
     2: [BOOK, 'Decline with a reason', 'I am not well this week.', 'Confirm: Decline with a reason'],
-    3: ['Something else', 'Go to an app', 'Go to Messages', 'Open chat: Sam (caregiver)', 'Reply to Sam (caregiver)', 'I need water.', 'Confirm: Reply to Sam (caregiver)'],
+    3: ['Message Sam (caregiver)', 'I need water.', 'Confirm: Reply to Sam (caregiver)'],
     4: [LUNCH, 'Add to calendar: Team lunch'],
     5: ['Open: Clinic news for December', 'Read next page', 'Read next page'],
     6: ['Something else', 'Open an item', 'Open: Weekly deals', 'Archive this email'],
     7: ['Something else', 'Go to an app', 'Go to Notes', 'Write a new note', T('I need to call mom'), '✓'],
     8: ['Something else', 'Go to an app', 'Go to Notes', 'Done: Call the pharmacy'],
-    9: ['Something else', 'Go to an app', 'Go to Messages', 'Open chat: Mom', 'Reply to Mom', 'Yes, I am free to talk after dinner.', 'Confirm: Reply to Mom'],
+    9: ['Reply to Mom', 'Yes, I am free to talk after dinner.', 'Confirm: Reply to Mom'],
     10: ['Something else', 'Go to an app', 'Go to Notes', 'Find a note by a word', T('medicine'), '✓', 'Open note: Doctor questions'],
   },
   baseline: {

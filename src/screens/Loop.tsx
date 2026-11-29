@@ -1,12 +1,12 @@
 // The home loop: the one-signal interface (T7 to T13).
 // A highlight moves through a list of items. One select runs the highlighted item.
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { countKey, rankActions, type Counts } from '../core/predict'
+import { countKey, goalId, intentFor, rankHome, type Counts, type Intent } from '../core/predict'
 import { loadEngine, rankWithModel, useModelRanking, type Engine } from '../core/tier1'
-import { applyAction, helpAction, personalize, validActions, withCaregiver, type Action, type Workspace } from '../core/workspace'
-import { appendLog, MODE_LABEL, SESSION, testerName } from '../eval/log'
+import { applyAction, CAREGIVER, helpAction, personalize, validActions, withCaregiver, type Action, type Workspace } from '../core/workspace'
+import { appendLog, loadLog, median, MODE_LABEL, SESSION, testerName } from '../eval/log'
 import { scenarioById, type Scenario } from '../eval/scenarios'
-import type { Task } from '../eval/tasks'
+import { KEYBOARD_BEST, type Task } from '../eval/tasks'
 import { useScan, useScanTimer } from '../input/useScan'
 import { useSignal } from '../input/useSignal'
 import { STEP_MAX_MS, STEP_MIN_MS, TEXT_SIZES, THEMES, type Settings } from '../settings'
@@ -59,7 +59,7 @@ const SELECTED_MS = 2000
 const inCategory = (ws: Workspace, name: string) => validActions(ws).filter(CATEGORIES.find(([n]) => n === name)![1])
 
 /** Tier 1 order first, then the Tier 0 order for the rest. */
-const merge = (ids: string[], tier0: Action[]) => [
+const merge = (ids: string[], tier0: Intent[]) => [
   ...ids.flatMap((id) => tier0.find((a) => a.id === id) ?? []),
   ...tier0.filter((a) => !ids.includes(a.id)),
 ]
@@ -106,9 +106,11 @@ export function Loop({
     }
   }, [mode])
 
-  const tier0 = useMemo(() => rankActions(ws, counts), [ws, counts])
+  // The caregiver has a fixed item on the home screen, so the ranked cards leave out the reply to the caregiver.
+  const careGoal = `reply:${CAREGIVER}`
+  const tier0 = useMemo(() => rankHome(ws, counts).filter((a) => goalId(a) !== careGoal), [ws, counts, careGoal])
   // After 1.5 s the model stops, and Tier 0 ranks. The scan starts again on the first card.
-  const ids = useModelRanking(engine, tier0, (e) => rankWithModel(e, ws, tier0), () => {
+  const ids = useModelRanking(engine, tier0, (e) => rankWithModel(e, ws, tier0.filter((a) => !a.path)), () => {
     if (layer.kind === 'home') scan.restart()
   })
   const ranked = ids && merge(ids, tier0)
@@ -156,8 +158,9 @@ export function Loop({
     }
   }, [])
 
-  const run = (a: Action, text?: string) => {
-    const next = applyAction(ws, { id: a.id, text })
+  /** Runs a on the state `from`. Undo goes back to the state before the select, so it also undoes the trip of an intent. */
+  const run = (a: Action, text?: string, from = ws) => {
+    const next = applyAction(from, { id: a.id, text })
     setCounts((c) => ({ ...c, [countKey(a)]: (c[countKey(a)] ?? 0) + 1 }))
     if (a.reversible) {
       setHistory((h) => [...h, ws])
@@ -170,16 +173,20 @@ export function Loop({
 
   const withText = (a: Action, text: string) => (a.reversible ? run(a, text) : go({ kind: 'confirm', action: a, text }))
 
-  const pick = (a: Action) => {
-    if (a !== helpAction && ranked && !baseline) {
-      const rank = ranked.findIndex((r) => r.id === a.id)
+  /** Selects an action or an intent. An intent first makes its trip, so the workspace shows the item of the goal. */
+  const pick = (picked: Intent) => {
+    if (picked !== helpAction && ranked && !baseline) {
+      const rank = ranked.findIndex((r) => r.id === picked.id)
       addToTrial({ steps: 1, topHits: rank === 0 ? 1 : 0, top5Hits: rank >= 0 && rank < SHOWN ? 1 : 0 })
     }
+    const from = picked.path?.reduce((w, id) => applyAction(w, { id }), ws) ?? ws
+    const a = picked.path ? { ...picked, id: goalId(picked) } : picked
+    if (a.reversible && !a.needsText) return run(a, undefined, from)
+    setWs(from)
     if (a.needsText) {
-      const drafts = baseline ? [] : draftsFor(ws, a)
+      const drafts = baseline ? [] : draftsFor(from, a)
       go(drafts.length ? { kind: 'drafts', action: a } : { kind: 'typing', action: a, text: '', row: null })
-    } else if (!a.reversible) go({ kind: 'confirm', action: a })
-    else run(a)
+    } else go({ kind: 'confirm', action: a })
   }
 
   const cancel = () => {
@@ -211,6 +218,10 @@ export function Loop({
     run: () => go({ kind: 'actions', category: name }),
   }))
   const helpItem: Item = { label: 'Call for help', run: () => pick(helpAction), urgent: true }
+  // The caregiver is always one select from home, with the trip to the chat in that select.
+  const care = intentFor(ws, careGoal)
+  const careName = ws.threads.find((t) => t.id === CAREGIVER)?.contact
+  const careItem: Item[] = care && careName ? [{ label: `Message ${careName}`, run: () => pick(care) }] : []
   const set = (patch: Partial<Settings>) => onChange({ ...settings, ...patch })
   const speed = (by: number) => set({ stepMs: Math.min(STEP_MAX_MS, Math.max(STEP_MIN_MS, stepMs + by)) })
 
@@ -224,6 +235,7 @@ export function Loop({
             : [
                 ...(ranked ?? []).slice(0, SHOWN).map((a) => ({ label: a.label, run: () => pick(a) })),
                 { label: 'Something else', run: () => go({ kind: 'categories' }) },
+                ...careItem,
               ]),
           helpItem,
         ]
@@ -310,6 +322,18 @@ export function Loop({
     setTrial({ task, t0: performance.now(), startedAt: new Date().toISOString(), signals: 0, errors: 0, steps: 0, topHits: 0, top5Hits: 0 })
   }
 
+  // Next to the live count, the baseline for the same task: the measured median when the log has one, else the simulated best case.
+  const taskId = trial?.task.id
+  const keyboard = useMemo(() => {
+    if (baseline || scenario.id !== 'eval' || typeof taskId !== 'number') return null
+    const measured = loadLog()
+      .filter((r) => r.mode === 'baseline' && r.completed && r.task === taskId && (r.scenario ?? 'eval') === 'eval')
+      .map((r) => r.signals)
+    return measured.length
+      ? { signals: median(measured), label: 'on the keyboard, measured' }
+      : { signals: KEYBOARD_BEST[taskId], label: 'on the keyboard, best case' }
+  }, [baseline, scenario.id, taskId])
+
   const title = {
     home: baseline ? 'Choose a group' : 'Next action',
     categories: 'Something else',
@@ -337,6 +361,11 @@ export function Loop({
           {trial && (
             <p className="text-4xl" aria-live="polite">
               {trial.signals} <span className="font-sans text-base text-muted">signals</span>
+            </p>
+          )}
+          {keyboard && (
+            <p className="text-4xl text-muted" title="The signals for the same task on the scanning keyboard">
+              {keyboard.signals} <span className="font-sans text-base">{keyboard.label}</span>
             </p>
           )}
           {settings.camera && <video ref={videoRef} muted playsInline className="glass h-16 -scale-x-100 rounded-inner" />}
