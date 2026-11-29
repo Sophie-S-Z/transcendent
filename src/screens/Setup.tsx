@@ -189,6 +189,15 @@ export function Setup({ settings, onChange, onNext }: { settings: Settings; onCh
               Show the tour
             </button>
           </div>
+          <div className={`${row} flex-wrap`}>
+            <span className="flex flex-col gap-1">
+              Other apps and web pages
+              <span className="text-base text-muted">Free apps for Windows, macOS, and Chrome.</span>
+            </span>
+            <a className="btn btn-ghost" href="https://github.com/Sophie-S-Z/transcendent#install" target="_blank" rel="noreferrer">
+              Get the apps
+            </a>
+          </div>
           <Toggle
             label="Test mode"
             note="For research sessions. It shows timed tasks, results, and the model speed test."

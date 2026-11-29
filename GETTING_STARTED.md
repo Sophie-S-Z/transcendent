@@ -8,6 +8,8 @@ Open the app at https://sophie-s-z.github.io/transcendent/. A short tour starts 
 
 You need a web browser, plus a webcam for blinks. Sit 50 to 70 cm from it with light on your face. If you use only a key or a switch, turn off the camera switch under "Your blink".
 
+To use Transcendent in other apps or on other web pages, install the free desktop app or the Chrome extension. The steps are in [Install](README.md#install).
+
 ## Set up
 
 The caregiver does these steps on the setup screen.

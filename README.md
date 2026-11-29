@@ -16,6 +16,82 @@ Some people can move only one muscle. ALS, a high spinal cord injury, a stroke, 
 
 Their usual tool is a switch that scans a keyboard one letter at a time. For these systems, "rates of 1 wpm and lower are common" ([arXiv 1712.10073](https://ar5iv.arxiv.org/html/1712.10073)). Transcendent asks for one choice per action in place of one choice per letter. In the simulated test below, an 8-word reply took 83 signals on the scanning keyboard and 3 with Transcendent.
 
+## Install
+
+Transcendent is free in three forms. Each one works with a held blink or with any key or switch.
+
+| Form | Use it for | Get it |
+| --- | --- | --- |
+| Web app | Mail, messages, a calendar, and notes in the browser | Open https://sophie-s-z.github.io/transcendent/. There is nothing to install. |
+| Chrome extension | Real web pages, one site at a time | [Install the Chrome extension](#install-the-chrome-extension) |
+| Desktop app (Transcendent Switch) | Any app on the computer, with one key press for each held blink | [Install on Windows](#install-on-windows) or [Install on macOS](#install-on-macos) |
+
+All the downloads are on the [latest release page](https://github.com/Sophie-S-Z/transcendent/releases/latest). The files have no paid signature yet, so Windows and macOS show a warning the first time. The steps below go past each warning.
+
+### Install the Chrome extension
+
+The extension is not in the Chrome Web Store yet. You can load it for free in Chrome 114 or later.
+
+1. Download [transcendent-extension.zip](https://github.com/Sophie-S-Z/transcendent/releases/latest/download/transcendent-extension.zip).
+2. Unzip the file into a folder that you keep, for example `Documents/Transcendent extension`. Chrome loads the extension from this folder each time it starts. Do not move or delete the folder.
+3. In Chrome, type `chrome://extensions` in the address bar and press Enter.
+4. Turn on "Developer mode" at the top right.
+5. Select "Load unpacked".
+6. Select the folder from step 2. It is the folder that holds `manifest.json`.
+7. Select the puzzle icon at the right of the address bar. Select the pin next to Transcendent.
+8. Open a web page and select the Transcendent icon. The side panel opens.
+9. Chrome opens a tab that asks for the camera. Select "Allow", then close the tab. To use only a key or a switch, turn off the camera in the panel.
+10. In the panel, select "Turn on" for the site. The extension reads only the sites that you turn on.
+
+To update the extension, download the new zip and replace the files in the same folder. Then select the reload arrow on the Transcendent card in `chrome://extensions`.
+
+### Install on Windows
+
+You need Windows 10 or 11 on a 64-bit computer.
+
+1. Open the [latest release page](https://github.com/Sophie-S-Z/transcendent/releases/latest).
+2. Under "Assets", download the file that ends in `-setup.exe`.
+3. If the browser says that the file is not commonly downloaded, select "Keep". In Microsoft Edge, select "...", then "Keep", then "Show more", then "Keep anyway".
+4. Open the file.
+5. Windows SmartScreen says "Windows protected your PC". Select "More info".
+6. Select "Run anyway".
+7. Complete the installer. It installs for your account only, so it does not ask for an administrator password. If the computer has no Microsoft Edge WebView2, the installer downloads it.
+8. Open Transcendent Switch from the Start menu.
+9. The app asks for the camera. Select "Allow". If the camera does not start, open Settings > Privacy & security > Camera. Turn on "Camera access" and "Let desktop apps access your camera". Then close and open the app again.
+10. Select "Calibrate" and follow the steps in the window.
+11. Set up the On-Screen Keyboard in scan mode. The steps are in [desktop/README.md](desktop/README.md#turn-on-the-on-screen-keyboard).
+
+An IT department can use the `.msi` file from the same page in place of the `-setup.exe` file. The `.msi` file needs an administrator.
+
+### Install on macOS
+
+You need a Mac with Apple silicon (M1 or later). An Intel Mac cannot run this build. Nobody tested the app on a Mac yet, so tell us about each problem in an [issue](https://github.com/Sophie-S-Z/transcendent/issues).
+
+1. Open the [latest release page](https://github.com/Sophie-S-Z/transcendent/releases/latest).
+2. Under "Assets", download the file that ends in `_aarch64.dmg`.
+3. Open the file. Drag Transcendent Switch to the Applications folder.
+4. Open Applications and open Transcendent Switch.
+5. macOS says that it cannot verify the developer. Select "Done", or "OK" on an older macOS.
+6. Open System Settings > Privacy & Security. Scroll down to "Security".
+7. Next to the message about Transcendent Switch, select "Open Anyway". Type your Mac password.
+8. Select "Open Anyway" again. macOS remembers this choice.
+9. The app asks for the camera. Select "Allow". If the camera does not start, open System Settings > Privacy & Security > Camera, turn on Transcendent Switch, and open the app again.
+10. Select "Calibrate" and follow the steps in the window.
+11. Hold one blink. macOS asks for the Accessibility permission, because the app sends a key. Select "Open System Settings". Turn on Transcendent Switch, then quit the app and open it again.
+12. Set up Switch Control. The steps are in [desktop/README.md](desktop/README.md#turn-on-switch-control).
+
+If macOS says that the app "is damaged", the download kept a quarantine flag. Open Terminal and run `xattr -cr "/Applications/Transcendent Switch.app"`. Then do step 4 again.
+
+### Make a release
+
+The "Apps" workflow builds the Windows installers, the macOS disk image, and the extension zip on each pull request that changes them. To publish a release:
+
+1. Set the same version in `desktop/src-tauri/tauri.conf.json` and in `extension/vite.config.ts`, for example `0.2.0`.
+2. Merge the change to `main`.
+3. On GitHub, select Releases > "Draft a new release". Create the tag `v0.2.0` on `main`, and select "Publish release".
+
+The tag starts the workflow. It checks that the tag matches both versions, and then it adds the four files to the release.
+
 ## How it works
 
 1. A built-in workspace (mail, messages, calendar, notes) with sample data lists every valid action for its state (`src/core/workspace.ts`).
@@ -72,7 +148,7 @@ The extension runs the same loop on real web pages. A page reader lists the visi
 - Each action goes to a log on the device. The log keeps the newest 5,000 actions. The panel can export or delete it.
 - Tier 0 ranks the page actions. The extension has no Tier 1 model, because Chrome Web Store rules forbid code that loads from the web, and WebLLM loads its model library from GitHub. The end-to-end test checks that the package holds no such code.
 
-To load it, run `npm run build:extension`. Open `chrome://extensions`, turn on Developer mode, select "Load unpacked", and select `extension/dist`. The demo sites for the Phase 1 gate are in `public/demo-sites` (mail, video, shop). `npm run test:extension` runs the end-to-end test, which includes hostile pages with hidden and fake buttons. `extension/STORE.md` has the Chrome Web Store listing and the upload steps.
+To install it, see [Install the Chrome extension](#install-the-chrome-extension). To load a local build, run `npm run build:extension` and load `extension/dist` with the same steps. The demo sites for the Phase 1 gate are in `public/demo-sites` (mail, video, shop). `npm run test:extension` runs the end-to-end test, which includes hostile pages with hidden and fake buttons. `extension/STORE.md` has the Chrome Web Store listing and the upload steps.
 
 ## Desktop app for Windows and macOS (Phases 3 and 4)
 
@@ -81,7 +157,7 @@ A small Tauri app has two modes (`desktop/`):
 - **Switch:** one held blink sends one Space key press to the whole system. The Windows On-Screen Keyboard in scan mode, or Switch Control on macOS, then controls any app.
 - **Predict (Windows only):** the app reads the controls of the app in front with Windows UI Automation. The same Tier 0 rules as the extension rank them (`src/core/actions.ts`), and one held blink runs the highlighted control. It never types into a password field.
 
-See `desktop/README.md`. The "Desktop app" GitHub workflow lints and tests the Rust code on Windows and macOS. It builds the Windows installers and a macOS disk image. Nobody tested the macOS app on a Mac yet.
+See `desktop/README.md`. The "Apps" GitHub workflow lints and tests the Rust code on Windows and macOS. It builds the Windows installers and a macOS disk image, and a version tag publishes them (see [Make a release](#make-a-release)). Nobody tested the macOS app on a Mac yet.
 
 ## Run
 
