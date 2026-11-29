@@ -21,10 +21,12 @@ type Layer =
   | { kind: 'categories' }
   | { kind: 'actions'; category: string }
   | { kind: 'drafts'; action: Action }
-  | { kind: 'typing'; action: Action; text: string; row: number | null }
+  | { kind: 'typing'; action: Action; text: string; row: Row }
   | { kind: 'confirm'; action: Action; text?: string }
   | { kind: 'prefs' }
 
+/** The open row of the keyboard: a key row, the row of word suggestions, or none. */
+type Row = number | 'words' | null
 type Item = { label: string; run: () => void; urgent?: boolean }
 
 type Trial = {
@@ -40,7 +42,9 @@ type Trial = {
 }
 
 const UNDO_MS = 5000
-const SHOWN = 4 // predicted cards. "Something else" is the fifth.
+// Predicted cards on each page. "Something else" is the fifth card, and it starts with the next page of predictions,
+// so a near miss costs one more select and no trip through a group.
+const SHOWN = 4
 
 // "Something else" groups every valid action. Help has its own item in every cycle.
 const CATEGORIES: [string, (a: Action) => boolean][] = [
@@ -222,6 +226,7 @@ export function Loop({
   const care = intentFor(ws, careGoal)
   const careName = ws.threads.find((t) => t.id === CAREGIVER)?.contact
   const careItem: Item[] = care && careName ? [{ label: `Message ${careName}`, run: () => pick(care) }] : []
+  const cards = (from: number, to: number): Item[] => (ranked ?? []).slice(from, to).map((a) => ({ label: a.label, run: () => pick(a) }))
   const set = (patch: Partial<Settings>) => onChange({ ...settings, ...patch })
   const speed = (by: number) => set({ stepMs: Math.min(STEP_MAX_MS, Math.max(STEP_MIN_MS, stepMs + by)) })
 
@@ -233,14 +238,20 @@ export function Loop({
           ...(baseline
             ? categoryItems
             : [
-                ...(ranked ?? []).slice(0, SHOWN).map((a) => ({ label: a.label, run: () => pick(a) })),
+                ...cards(0, SHOWN),
                 { label: 'Something else', run: () => go({ kind: 'categories' }) },
                 ...careItem,
               ]),
           helpItem,
         ]
       case 'categories':
-        return [...categoryItems, { label: 'Preferences', run: () => go({ kind: 'prefs' }) }, helpItem, { label: 'Back', run: home }]
+        return [
+          ...cards(SHOWN, 2 * SHOWN),
+          ...categoryItems,
+          { label: 'Preferences', run: () => go({ kind: 'prefs' }) },
+          helpItem,
+          { label: 'Back', run: home },
+        ]
       case 'prefs':
         // Each select changes one preference, and the highlight stays, so the user can select it again.
         return [
@@ -264,11 +275,14 @@ export function Loop({
           { label: 'Cancel', run: cancel },
         ]
       case 'typing': {
-        const set = (text: string, row: number | null) => go({ ...layer, text, row })
+        const set = (text: string, row: Row) => go({ ...layer, text, row })
+        // The word suggestions are one row, so each letter row waits for one item and not for four.
+        const words = baseline ? [] : nextWords(layer.text, ws)
+        if (layer.row === 'words') return words.map((w) => ({ label: w, run: () => set(acceptWord(layer.text, w), null) }))
         const keys = keyItems(layer.text, layer.row, set, () => withText(layer.action, layer.text))
         if (layer.row !== null) return keys
         return [
-          ...(baseline ? [] : nextWords(layer.text, ws).map((w) => ({ label: w, run: () => set(acceptWord(layer.text, w), null) }))),
+          ...(words.length ? [{ label: words.join(' '), run: () => set(layer.text, 'words') }] : []),
           ...keys,
           { label: 'Cancel', run: cancel },
         ]

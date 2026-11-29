@@ -72,6 +72,9 @@ function make(app: AppName, verb: Verb, target: string, label: string, opts: Par
   return { id: `${verb}:${target}`, app, verb, target, needsText: false, reversible: true, label: clip(label), ...opts }
 }
 
+/** A short label that names the sender of an invitation: "Read Dana Lee's invite: Team lunch". */
+const readLabel = (m: Mail) => (m.invite ? `Read ${m.from}'s invite: ${m.invite.title}` : `Read: ${m.subject}`)
+
 export const helpAction = make('messages', 'help', CAREGIVER, 'Call for help', { reversible: false })
 
 /** Notes whose title or body contains the query, case ignored. */
@@ -89,7 +92,7 @@ export function validActions(ws: Workspace): Action[] {
   if (app === 'mail') {
     const mail = ws.mails.find((m) => m.id === open)
     if (!mail) {
-      for (const m of ws.mails) if (!m.archived) list.push(make('mail', 'open', m.id, `Open: ${m.subject}`))
+      for (const m of ws.mails) if (!m.archived) list.push(make('mail', 'open', m.id, readLabel(m)))
     } else {
       list.push(make('mail', 'back', mail.id, 'Back to inbox'))
       if (page < mail.pages.length - 1) list.push(make('mail', 'next-page', mail.id, 'Read next page'))
@@ -110,7 +113,7 @@ export function validActions(ws: Workspace): Action[] {
   if (app === 'messages') {
     const thread = ws.threads.find((t) => t.id === open)
     if (!thread) {
-      for (const t of ws.threads) list.push(make('messages', 'open', t.id, `Open chat: ${t.contact}`))
+      for (const t of ws.threads) list.push(make('messages', 'open', t.id, `Chat with ${t.contact}`))
     } else {
       list.push(make('messages', 'back', thread.id, 'Back to chats'))
       list.push(make('messages', 'reply', thread.id, `Reply to ${thread.contact}`, { needsText: true, reversible: false }))
@@ -124,7 +127,7 @@ export function validActions(ws: Workspace): Action[] {
   if (app === 'notes') {
     const note = ws.notes.find((n) => n.id === open)
     if (!note) {
-      for (const n of matchingNotes(ws)) list.push(make('notes', 'open', n.id, `Open note: ${n.title}`))
+      for (const n of matchingNotes(ws)) list.push(make('notes', 'open', n.id, `Read note: ${n.title}`))
       for (const t of ws.todos) list.push(make('notes', 'toggle-todo', t.id, `${t.done ? 'Undo' : 'Done'}: ${t.text}`))
       list.push(make('notes', 'new-note', 'notes', 'Write a new note', { needsText: true }))
       list.push(make('notes', 'search', 'notes', 'Find a note by a word', { needsText: true }))
