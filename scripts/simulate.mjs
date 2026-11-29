@@ -69,7 +69,8 @@ const wordRow = async () => (await labels()).find((l) => !KEY_ROWS.has(l) && l !
 /** Types text with suggestions when their row shows the next word, otherwise letter by letter on the keyboard. */
 async function type(text) {
   let typed = ''
-  for (const word of text.split(' ')) {
+  const all = text.split(' ')
+  for (const [n, word] of all.entries()) {
     for (let i = 0; i <= word.length; i++) {
       const row = await wordRow()
       if (row?.split(' · ').includes(word)) {
@@ -79,8 +80,11 @@ async function type(text) {
         break
       }
       if (i === word.length) {
-        await chooseKey('␣')
-        typed += ' '
+        // The last word needs no space after it.
+        if (n < all.length - 1) {
+          await chooseKey('␣')
+          typed += ' '
+        }
         break
       }
       await chooseKey(word[i])
