@@ -203,7 +203,7 @@ export function Tour({ settings, onClose }: { settings: Settings; onClose: () =>
               Camera on
             </span>
           )}
-          {settings.camera && <video ref={videoRef} muted playsInline className="h-10 -scale-x-100 rounded-lg" />}
+          {settings.camera && <video ref={videoRef} muted playsInline className="h-10 w-14 -scale-x-100 rounded-lg object-cover" />}
         </div>
         <div key={step} aria-live="polite" className="enter flex flex-col gap-2">
           <h2 id="tour-title" className="display text-body sm:text-heading">

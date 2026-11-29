@@ -371,13 +371,16 @@ input[type='range'] {
   background: var(--color-accent);
 }
 .card[data-highlight] {
-  padding-inline-end: 4.5rem;
   background: var(--chrome), var(--color-fill);
   color: var(--color-on-fill);
   border-color: transparent;
   box-shadow: var(--glass-edge), 0 1px 2px var(--shade), 0 14px 36px -14px var(--shade);
 }
-.card[data-compact][data-highlight] {
+/* The eye needs room only while the eyes are closed, so the label does not reflow while the user looks at it. */
+.card[data-closed] {
+  padding-inline-end: 4.5rem;
+}
+.card[data-compact][data-closed] {
   padding-inline-end: 3rem;
 }
 .card-eye {
