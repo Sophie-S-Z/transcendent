@@ -9,9 +9,10 @@ import { scenarioById, type Scenario } from '../eval/scenarios'
 import type { Task } from '../eval/tasks'
 import { useScan, useScanTimer } from '../input/useScan'
 import { useSignal } from '../input/useSignal'
-import { STEP_MAX_MS, STEP_MIN_MS, type Settings, type TextSize, type Theme } from '../settings'
+import { STEP_MAX_MS, STEP_MIN_MS, THEMES, type Settings, type TextSize } from '../settings'
 import { acceptWord, draftsFor, keyItems, nextWords } from '../text/entry'
 import { Card } from '../ui/Card'
+import { DitherLoader } from '../ui/Shaders'
 import { chime, click, speak } from '../ui/sound'
 import { WorkspaceView } from './WorkspaceView'
 
@@ -48,11 +49,6 @@ const CATEGORIES: [string, (a: Action) => boolean][] = [
   ['Change this item', (a) => !['open', 'go', 'delete', 'help'].includes(a.verb) && !a.needsText],
   ['Go to an app', (a) => a.verb === 'go'],
   ['Delete', (a) => a.verb === 'delete'],
-]
-const THEMES: [Theme, string][] = [
-  ['pine', 'Pine calm'],
-  ['contrast', 'High contrast'],
-  ['daylight', 'Daylight'],
 ]
 const TEXT_SIZES: [TextSize, string][] = [
   ['large', 'Large'],
@@ -311,8 +307,14 @@ export function Loop({
   return (
     <main className="flex min-h-dvh flex-col gap-8 px-8 py-6 xl:px-12">
       <header className="flex flex-wrap items-center gap-6 border-b border-line pb-5">
-        <h1 className="text-xl font-semibold tracking-tight">Transcendent</h1>
-        {session && <span className="text-muted">{MODE_LABEL[mode]}</span>}
+        <h1 className="display text-heading">Transcendent</h1>
+        {settings.camera && status === 'ready' && (
+          <span className="eyebrow flex items-center gap-2">
+            <span aria-hidden className="dot" />
+            Camera on
+          </span>
+        )}
+        {session && <span className="eyebrow">{MODE_LABEL[mode]}</span>}
         {modelStatus && !engine && <span className="max-w-md truncate text-muted">{modelStatus}</span>}
         {status === 'error' && <span>Camera error: {error}. Use any key.</span>}
         <div className="ml-auto flex items-center gap-6">
@@ -321,7 +323,7 @@ export function Loop({
               {trial.signals} <span className="font-sans text-base text-muted">signals</span>
             </p>
           )}
-          {settings.camera && <video ref={videoRef} muted playsInline className="h-16 -scale-x-100 rounded-[10px] bg-surface" />}
+          {settings.camera && <video ref={videoRef} muted playsInline className="glass h-16 -scale-x-100 rounded-inner" />}
           <button onClick={onExit} className="btn btn-ghost min-h-11">
             Exit
           </button>
@@ -345,9 +347,12 @@ export function Loop({
         </section>
 
         <section className="order-first flex flex-col gap-5 lg:order-none">
-          <h2 className="text-lg text-muted">{thinking ? 'Thinking' : title}</h2>
+          <h2 className="eyebrow flex min-h-10 items-center gap-3">
+            {thinking && <DitherLoader size={32} />}
+            {thinking ? 'Thinking' : title}
+          </h2>
           {layer.kind === 'typing' && (
-            <p className="min-h-20 rounded-[14px] border border-line bg-bg/60 px-5 py-4 font-mono text-2xl">{layer.text || ' '}▌</p>
+            <p className="min-h-20 glass rounded-inner border border-line px-5 py-4 font-mono text-2xl">{layer.text || ' '}▌</p>
           )}
           {layer.kind === 'confirm' && layer.text && <p className="text-2xl">“{layer.text}”</p>}
           {layer.kind === 'typing' && layer.row !== null ? (
@@ -385,7 +390,7 @@ export function Loop({
       {glow && <div aria-hidden className="pulse pointer-events-none fixed inset-0" />}
 
       <p role="status" className="pointer-events-none fixed inset-x-0 top-6 flex justify-center">
-        {selected && <span className="enter rounded-full border border-accent bg-surface px-6 py-3 text-2xl">Selected: {selected}</span>}
+        {selected && <span className="enter glass rounded-full border border-accent px-6 py-3 text-2xl">Selected: {selected}</span>}
       </p>
 
       {paused && (

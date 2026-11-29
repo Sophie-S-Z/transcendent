@@ -13,6 +13,7 @@ import {
 import { useFaceBlink, type FaceFrame } from '../input/useFaceBlink'
 import { chime, click, speak } from '../ui/sound'
 import { Ring } from '../ui/Ring'
+import { DitherLoader } from '../ui/Shaders'
 
 // Calibration: 8 s of natural blinks, 4 s of a look down, then one held blink (the stage stops when it ends, 8 s or less).
 // Gate A: 60 s of reading. The PRD target is 1 false select or fewer in 5 minutes, so the pass in 60 s is 0.
@@ -134,16 +135,20 @@ export function BlinkLab({
   return (
     <main className="mx-auto flex min-h-dvh max-w-6xl flex-col gap-10 px-4 py-10 sm:px-10">
       <header className="flex flex-wrap items-baseline justify-between gap-4 border-b border-line pb-6">
-        <h1 className="text-heading font-semibold tracking-[-0.02em]">Calibrate my blink</h1>
-        <span className="text-muted">{status === 'ready' ? 'Camera on' : status === 'loading' ? 'Loading' : 'Error'}</span>
+        <h1 className="display text-title">Calibrate my blink</h1>
+        <span className="eyebrow flex items-center gap-2">
+          {status === 'ready' && <span aria-hidden className="dot live" />}
+          {status === 'loading' && <DitherLoader size={24} />}
+          {status === 'ready' ? 'Camera on' : status === 'loading' ? 'Starting the camera' : 'Error'}
+        </span>
       </header>
 
       {status === 'error' && <p className="text-body">Camera or model error: {error}</p>}
 
       <div className="grid gap-12 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
         <section className="flex flex-col gap-6">
-          <video ref={videoRef} muted playsInline className="w-full max-w-[360px] -scale-x-100 rounded-inner border border-line bg-surface" />
-          <div className="flex items-center gap-8 rounded-outer border border-line bg-surface p-6">
+          <video ref={videoRef} muted playsInline className="w-full max-w-[360px] -scale-x-100 glass rounded-inner border border-line" />
+          <div className="flex items-center gap-8 glass rounded-outer border border-line p-6">
             <div className="flex flex-col items-center gap-1">
               <Ring progress={progress} size={112} glow={glow} />
               <span className="font-mono text-2xl">{selects}</span>
@@ -189,8 +194,8 @@ export function BlinkLab({
         </section>
 
         <section className="flex min-w-0 flex-col gap-6">
-          {STEP[stage.name] && <p className="text-lg text-muted">{STEP[stage.name]}</p>}
-          <p className="text-heading">{PROMPT[stage.name]}</p>
+          {STEP[stage.name] && <p className="eyebrow">{STEP[stage.name]}</p>}
+          <p className="display text-title">{PROMPT[stage.name]}</p>
           {busy && <p className="font-mono text-muted">{Math.ceil(remaining / 1000)} s left</p>}
           {gate && (
             <div className="enter flex flex-col gap-2 border-t border-line pt-5">

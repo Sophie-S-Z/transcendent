@@ -1,29 +1,36 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/familjen-grotesk/wght.css';
 @import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/instrument-serif/400.css';
+@import '@fontsource/instrument-serif/400-italic.css';
 
-/* The only source of color, type, space, radius, and motion.
-   Three themes. Pine calm is the default and needs no attribute on <html>.
-   Ember marks the highlight, the held blink, and the one primary action. Nothing else is warm. */
+/* The only source of color, type, space, radius, and motion. Three themes:
+   Chrome night (the default, no attribute on <html>): a grainy aurora behind frosted glass, and a liquid chrome highlight.
+   Monet day: cream paper, a soft impressionist wash, and a pearl highlight.
+   High contrast: black, white, and one yellow highlight, with no texture and no glass.
+   The lit card is the brightest and the most solid thing on every screen, so the eye finds it first. */
 @theme {
-  --color-bg: oklch(0.22 0.03 165);
-  --color-surface: oklch(0.27 0.03 165);
-  --color-ink: oklch(0.94 0.02 150);
-  --color-muted: oklch(0.8 0.025 160);
-  --color-line: oklch(1 0 0 / 0.08);
+  --color-bg: oklch(0.15 0.03 275);
+  /* Glass: a tinted, semi-clear surface over the backdrop. Text on it keeps 7:1 because the backdrop stays dark. */
+  --color-surface: oklch(0.24 0.035 275 / 0.68);
+  --color-ink: oklch(0.97 0.01 275);
+  --color-muted: oklch(0.86 0.025 275);
+  --color-line: oklch(1 0 0 / 0.12);
   /* A stronger edge for controls a mouse clicks. */
-  --color-edge: oklch(1 0 0 / 0.2);
-  --color-accent: oklch(0.76 0.15 45);
+  --color-edge: oklch(1 0 0 / 0.24);
+  /* The neon edge of a locked card and the live dot. */
+  --color-accent: oklch(0.84 0.13 190);
   /* The primary button and its text. */
-  --color-primary: oklch(0.76 0.15 45);
-  --color-on-primary: oklch(0.2 0.03 165);
-  /* The lit card in the fill style, its text, and the held-blink mark on it. */
-  --color-fill: oklch(0.88 0.07 65);
-  --color-on-fill: oklch(0.2 0.03 165);
-  --color-lock: oklch(0.56 0.17 42);
+  --color-primary: oklch(0.95 0.01 275);
+  --color-on-primary: oklch(0.15 0.03 275);
+  /* The text on the lit card, and the held-blink check on it. */
+  --color-fill: oklch(0.9 0.01 275);
+  --color-on-fill: oklch(0.15 0.03 275);
+  --color-lock: oklch(0.42 0.17 290);
 
   --font-sans: 'Familjen Grotesk Variable', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --font-display: 'Instrument Serif', Georgia, serif;
 
   /* 24, 32, 48 px at the 16 px root. The display size is the top card. */
   --text-body: 1.5rem;
@@ -31,13 +38,15 @@
   --text-heading: 2rem;
   --text-heading--line-height: 1.1;
   --text-title: 3rem;
-  --text-title--line-height: 1.1;
+  --text-title--line-height: 1.05;
+  --text-hero: clamp(3.25rem, 1.5rem + 5vw, 6rem);
+  --text-hero--line-height: 0.95;
   --text-display: clamp(2rem, 1rem + 5vw, 4rem);
   --text-display--line-height: 1.1;
 
-  --radius-outer: 28px;
-  --radius-inner: 16px;
-  --radius-item: 16px;
+  --radius-outer: 32px;
+  --radius-inner: 20px;
+  --radius-item: 20px;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
@@ -59,43 +68,79 @@
   --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-exit: cubic-bezier(0.55, 0, 1, 0.45);
 
-  /* The raw palette. The theme blocks and the theme swatches read it. */
-  --pine-page: oklch(0.22 0.03 165);
-  --pine-accent: oklch(0.76 0.15 45);
-  --contrast-page: oklch(0.12 0.02 165);
-  --contrast-accent: oklch(0.82 0.16 60);
-  --daylight-page: oklch(0.96 0.015 90);
-  --daylight-accent: oklch(0.55 0.17 40);
-}
+  /* Liquid chrome: bright and dark bands like polished metal. The darkest band keeps 7:1 with the dark text. */
+  --chrome: linear-gradient(
+    168deg,
+    oklch(0.99 0.005 275) 0%,
+    oklch(0.84 0.02 275) 24%,
+    oklch(0.98 0.01 220) 40%,
+    oklch(0.78 0.025 280) 58%,
+    oklch(0.95 0.01 275) 76%,
+    oklch(0.86 0.03 300) 100%
+  );
+  --primary-image: var(--chrome);
+  /* The frost on glass, and a thin bright edge on its top like light on a lens. */
+  --frost: blur(22px) saturate(150%);
+  --glass-edge: inset 0 1px 0 oklch(1 0 0 / 0.16), inset 0 0 0 1px oklch(1 0 0 / 0.04);
+  --glow: 0 0 0 4px var(--color-accent), 0 0 32px 4px color-mix(in oklch, var(--color-accent), transparent 45%);
+  /* The fallback page when WebGL is off: the same aurora as a still CSS gradient. */
+  --page: radial-gradient(ellipse 80% 60% at 15% 10%, oklch(0.32 0.12 290 / 0.7), transparent 70%),
+    radial-gradient(ellipse 70% 60% at 90% 90%, oklch(0.36 0.09 200 / 0.55), transparent 70%), var(--color-bg);
 
-html[data-theme='contrast'] {
-  --color-bg: var(--contrast-page);
-  --color-surface: oklch(0.2 0.02 165);
-  --color-ink: oklch(0.99 0.01 150);
-  --color-muted: oklch(0.88 0.02 160);
-  --color-line: oklch(1 0 0 / 0.35);
-  --color-edge: oklch(1 0 0 / 0.6);
-  --color-accent: var(--contrast-accent);
-  --color-primary: var(--contrast-accent);
-  --color-on-primary: oklch(0.12 0.02 165);
-  --color-fill: var(--contrast-accent);
-  --color-on-fill: oklch(0.12 0.02 165);
-  --color-lock: oklch(0.12 0.02 165);
+  /* The theme swatches on the setup screen read these. */
+  --swatch-pine: linear-gradient(135deg, oklch(0.25 0.1 290), oklch(0.4 0.09 200) 55%, oklch(0.92 0.01 275) 56%);
+  --swatch-daylight: linear-gradient(135deg, oklch(0.88 0.06 300), oklch(0.9 0.06 160) 55%, oklch(0.25 0.03 260) 56%);
+  --swatch-contrast: linear-gradient(135deg, oklch(0 0 0) 55%, oklch(0.92 0.19 100) 56%);
 }
 
 html[data-theme='daylight'] {
-  --color-bg: var(--daylight-page);
-  --color-surface: oklch(0.99 0.01 90);
-  --color-ink: oklch(0.24 0.03 165);
-  --color-muted: oklch(0.42 0.03 165);
-  --color-line: oklch(0.2 0.03 165 / 0.1);
-  --color-edge: oklch(0.2 0.03 165 / 0.28);
-  --color-accent: var(--daylight-accent);
-  --color-primary: oklch(0.46 0.15 38);
-  --color-on-primary: oklch(0.99 0.01 90);
-  --color-fill: oklch(0.82 0.11 50);
-  --color-on-fill: oklch(0.24 0.03 165);
-  --color-lock: oklch(0.5 0.17 40);
+  --color-bg: oklch(0.95 0.025 85);
+  --color-surface: oklch(0.99 0.012 85 / 0.66);
+  --color-ink: oklch(0.22 0.03 265);
+  --color-muted: oklch(0.4 0.03 265);
+  --color-line: oklch(0.25 0.03 265 / 0.12);
+  --color-edge: oklch(0.25 0.03 265 / 0.3);
+  --color-accent: oklch(0.5 0.17 290);
+  --color-primary: oklch(0.22 0.03 265);
+  --color-on-primary: oklch(0.97 0.02 85);
+  --color-fill: oklch(0.96 0.02 300);
+  --color-on-fill: oklch(0.22 0.03 265);
+  --color-lock: oklch(0.45 0.17 290);
+  /* Pearl foil: the lit card shimmers in pastel, not in metal. */
+  --chrome: linear-gradient(
+    120deg,
+    oklch(0.95 0.04 20) 0%,
+    oklch(0.94 0.045 300) 30%,
+    oklch(0.95 0.045 180) 60%,
+    oklch(0.96 0.05 90) 100%
+  );
+  --glass-edge: inset 0 1px 0 oklch(1 0 0 / 0.8), inset 0 0 0 1px oklch(1 0 0 / 0.35);
+  --page: radial-gradient(ellipse 70% 60% at 10% 0%, oklch(0.88 0.06 300 / 0.8), transparent 70%),
+    radial-gradient(ellipse 70% 60% at 95% 95%, oklch(0.9 0.07 160 / 0.7), transparent 70%), var(--color-bg);
+  --primary-image: none;
+  color-scheme: light;
+}
+
+/* High contrast: no glass, no texture, no gradient. Solid black, white text, and one yellow highlight. */
+html[data-theme='contrast'] {
+  --color-bg: oklch(0 0 0);
+  --color-surface: oklch(0.17 0 0);
+  --color-ink: oklch(1 0 0);
+  --color-muted: oklch(0.9 0 0);
+  --color-line: oklch(1 0 0 / 0.5);
+  --color-edge: oklch(1 0 0 / 0.75);
+  --color-accent: oklch(0.92 0.19 100);
+  --color-primary: oklch(0.92 0.19 100);
+  --color-on-primary: oklch(0 0 0);
+  --color-fill: oklch(0.92 0.19 100);
+  --color-on-fill: oklch(0 0 0);
+  --color-lock: oklch(0 0 0);
+  --chrome: none;
+  --primary-image: none;
+  --frost: none;
+  --glass-edge: none;
+  --glow: 0 0 0 4px var(--color-ink);
+  --page: var(--color-bg);
 }
 
 html {
@@ -108,34 +153,78 @@ html {
   -webkit-font-smoothing: antialiased;
   color-scheme: dark;
 }
-html[data-theme='daylight'] {
-  color-scheme: light;
-}
 html[data-text='xl'] {
   font-size: 20px;
 }
 
-/* A still page. On Pine calm a soft static tint lifts the top a little. */
+/* The page under the shader backdrop. It shows alone when WebGL is off. */
 body {
   min-height: 100dvh;
-  background: var(--color-bg);
-}
-html:not([data-theme='contrast'], [data-theme='daylight']) body {
-  background: radial-gradient(ellipse 90% 60% at 50% 0%, oklch(0.26 0.035 165), transparent) fixed, var(--color-bg);
+  background: var(--page) fixed;
 }
 
 h1,
 h2 {
   text-wrap: balance;
 }
+p {
+  text-wrap: pretty;
+}
 
 .underline {
   text-underline-offset: 0.2em;
 }
 
-/* The primary action, in ember. */
+/* The serif voice: big headings, with one italic word. */
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  & em {
+    font-style: italic;
+  }
+}
+
+/* A small all-caps label above a heading. */
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+/* Frosted glass over the backdrop. */
+@utility glass {
+  background: var(--color-surface);
+  backdrop-filter: var(--frost);
+  box-shadow: var(--glass-edge);
+}
+
+/* A round dot in the accent. With .live it pulses, to show that the camera runs. */
+@utility dot {
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: var(--color-accent);
+  &.live {
+    animation: live 1.6s var(--ease-out) infinite;
+  }
+}
+@keyframes live {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in oklch, var(--color-accent), transparent 30%);
+  }
+  to {
+    box-shadow: 0 0 0 10px transparent;
+  }
+}
+
+/* The primary action: solid, the brightest control on the page. */
 @utility lit {
-  background: var(--color-primary);
+  background: var(--primary-image), var(--color-primary);
+  box-shadow: var(--glass-edge);
   color: var(--color-on-primary);
   border-color: transparent;
   &:hover:not(:disabled) {
@@ -167,7 +256,9 @@ h2 {
 
 @utility btn-ghost {
   border-color: var(--color-edge);
-  background: transparent;
+  background: var(--color-surface);
+  backdrop-filter: var(--frost);
+  box-shadow: var(--glass-edge);
   color: var(--color-ink);
   &:hover:not(:disabled) {
     background: var(--color-surface);
@@ -178,7 +269,7 @@ h2 {
   min-height: 3.5rem;
   border-radius: var(--radius-inner);
   border: 1px solid var(--color-edge);
-  background: var(--color-bg);
+  background: color-mix(in oklch, var(--color-bg), transparent 35%);
   padding-inline: var(--space-2);
   color: var(--color-ink);
   &::placeholder {
@@ -244,6 +335,8 @@ input[type='range'] {
   border-radius: var(--radius-inner);
   border: 2px solid var(--color-line);
   background: var(--color-surface);
+  backdrop-filter: var(--frost);
+  box-shadow: var(--glass-edge);
   padding: var(--space-2) var(--space-3);
   font-size: var(--text-body);
   line-height: 1.2;
@@ -258,10 +351,11 @@ input[type='range'] {
 .card[data-large] {
   min-height: 12rem;
   padding: var(--space-3) var(--space-4);
+  font-family: var(--font-display);
   font-size: var(--text-display);
-  line-height: 1.1;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  line-height: 1.05;
+  font-weight: 400;
+  letter-spacing: -0.01em;
 }
 .card[data-compact] {
   min-height: 4rem;
@@ -284,9 +378,10 @@ input[type='range'] {
 }
 .card[data-highlight] {
   padding-inline-end: 4.5rem;
-  background: var(--color-fill);
+  background: var(--chrome), var(--color-fill);
   color: var(--color-on-fill);
   border-color: transparent;
+  box-shadow: var(--glass-edge), 0 18px 48px -16px oklch(0 0 0 / 0.55);
 }
 .card[data-compact][data-highlight] {
   padding-inline-end: 3rem;
@@ -294,22 +389,40 @@ input[type='range'] {
 .card-eye {
   --mark: var(--color-lock);
 }
-/* Eyes closed: the card locks with an ember edge. */
+/* On cream, the pearl card also takes an iris edge, so it stands apart from the other light cards. */
+html[data-theme='daylight'] .card[data-highlight] {
+  border-color: var(--color-accent);
+}
+/* Eyes closed: the card locks with a neon edge. */
 .card[data-highlight][data-closed] {
   border-color: var(--color-accent);
-  box-shadow: 0 0 0 4px var(--color-accent);
+  box-shadow: var(--glow);
 }
 html[data-highlight-style='outline'] .card[data-highlight] {
   background: var(--color-surface);
   color: var(--color-ink);
   border-color: var(--color-accent);
-  box-shadow: 0 0 0 4px var(--color-accent);
+  box-shadow: var(--glow);
 }
 html[data-highlight-style='outline'] .card-eye {
   --mark: var(--color-accent);
 }
 html[data-highlight-style='outline'] .card[data-highlight][data-closed] {
   background: color-mix(in oklch, var(--color-surface), var(--color-accent) 16%);
+}
+
+/* Squircle corners where the browser draws them. Others keep the round corners. */
+@supports (corner-shape: squircle) {
+  .card,
+  .btn,
+  .field,
+  .rounded-outer,
+  .rounded-inner {
+    corner-shape: squircle;
+  }
+  .card {
+    border-radius: 32px;
+  }
 }
 
 /* The time left on the highlighted item. It empties once, in a straight line. */
@@ -396,5 +509,8 @@ html[data-highlight-style='outline'] .card[data-highlight][data-closed] {
   .enter {
     animation-name: fade-in;
     animation-delay: 0ms;
+  }
+  .dot.live {
+    animation: none;
   }
 }

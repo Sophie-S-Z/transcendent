@@ -6,6 +6,7 @@ import { Loop } from './screens/Loop'
 import { ModelProbe } from './screens/ModelProbe'
 import { Results } from './screens/Results'
 import { Setup, type Next } from './screens/Setup'
+import { Backdrop } from './ui/Shaders'
 
 export default function App() {
   const [settings, setSettings] = useState(loadSettings)
@@ -74,9 +75,13 @@ export default function App() {
     }
   })()
 
+  // The backdrop drifts only on screens without the camera, so blink detection keeps the full frame budget.
   return (
-    <div key={screen} className="enter">
-      {page}
-    </div>
+    <>
+      <Backdrop theme={theme} live={screen === 'setup' || screen === 'results' || screen === 'probe'} />
+      <div key={screen} className="enter">
+        {page}
+      </div>
+    </>
   )
 }

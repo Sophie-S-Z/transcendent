@@ -1,17 +1,13 @@
 // The setup screen for the caregiver. It uses the mouse.
 import type { ReactNode } from 'react'
-import { GRACE_MAX_MS, PHRASES_MAX, STEP_MAX_MS, STEP_MIN_MS, type Settings } from '../settings'
+import { GRACE_MAX_MS, PHRASES_MAX, STEP_MAX_MS, STEP_MIN_MS, THEMES, type Settings } from '../settings'
 import { loadLog, MODE_LABEL, type Mode } from '../eval/log'
 import { scenarioById, SCENARIOS } from '../eval/scenarios'
+import { ChromeMark } from '../ui/Shaders'
 
 export type Next = 'calibrate' | 'use' | 'session' | 'results' | 'probe'
 
 const MODES: Mode[] = ['tier0', 'tier1', 'baseline']
-const THEMES: [Settings['theme'], string][] = [
-  ['pine', 'Pine calm'],
-  ['contrast', 'High contrast'],
-  ['daylight', 'Daylight'],
-]
 const PLACEHOLDERS = ['Please open the window', 'Could I have some water?', 'Please turn me onto my side']
 
 const row = 'flex min-h-16 items-center justify-between gap-6 py-3'
@@ -42,14 +38,17 @@ export function Setup({ settings, onChange, onNext }: { settings: Settings; onCh
   return (
     <main className="mx-auto grid min-h-dvh max-w-6xl grid-cols-[minmax(0,1fr)] gap-10 px-4 py-10 sm:px-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16 lg:py-16">
       <section className="flex flex-col items-start gap-10 lg:sticky lg:top-16 lg:self-start">
-        <div className="flex items-center gap-3">
-          <EyeMark />
-          <span className="text-body font-semibold tracking-[-0.01em]">Transcendent</span>
-        </div>
-        <div className="flex flex-col gap-4">
-          <h1 className="text-title font-semibold tracking-[-0.025em]">{greeting(name)}</h1>
-          <p className="max-w-[32ch] text-xl text-muted">
-            Hold a blink to choose the lit card. Any key or switch works too.
+        <ChromeMark size={168} live />
+        <div className="flex flex-col gap-5">
+          <p className="eyebrow flex items-center gap-3">
+            <span aria-hidden className="dot" />
+            Transcendent · {greeting(name)}
+          </p>
+          <h1 className="display text-hero">
+            Say it with one <em>blink</em>.
+          </h1>
+          <p className="max-w-[34ch] text-xl text-muted">
+            Hold a blink to choose the lit card. Any key or switch works too. Nothing you see or say leaves this device.
           </p>
         </div>
         <button className="btn lit min-h-18 w-full px-16 text-body sm:w-auto" onClick={() => onNext('use')}>
@@ -106,7 +105,7 @@ export function Setup({ settings, onChange, onNext }: { settings: Settings; onCh
                   <span
                     aria-hidden
                     className="size-6 shrink-0 rounded-full border border-edge"
-                    style={{ background: `linear-gradient(135deg, var(--${id}-page) 50%, var(--${id}-accent) 50%)` }}
+                    style={{ background: `var(--swatch-${id})` }}
                   />
                   {label}
                 </Option>
@@ -218,20 +217,10 @@ export function Setup({ settings, onChange, onNext }: { settings: Settings; onCh
   )
 }
 
-/** The still mark: an eye in ember. */
-function EyeMark() {
-  return (
-    <svg viewBox="0 0 40 24" className="h-6 w-10 text-accent" fill="none" stroke="currentColor" strokeWidth={2.5} aria-hidden>
-      <path d="M2 12 Q20 -4 38 12 Q20 28 2 12 Z" strokeLinejoin="round" />
-      <circle cx="20" cy="12" r="4.5" fill="currentColor" stroke="none" />
-    </svg>
-  )
-}
-
 function Group({ title, children }: { title?: string; children: ReactNode }) {
   return (
-    <section className="rounded-outer border border-line bg-surface px-6 py-4 sm:px-10 sm:py-6">
-      {title && <h2 className="pt-2 pb-2 text-body font-semibold">{title}</h2>}
+    <section className="glass rounded-outer border border-line px-6 py-4 sm:px-10 sm:py-6">
+      {title && <h2 className="display pt-2 pb-2 text-heading">{title}</h2>}
       <div className="flex flex-col divide-y divide-line">{children}</div>
     </section>
   )
@@ -258,7 +247,7 @@ function Field({ label, value, onChange }: { label: string; value: string; onCha
 /** One radio as a tile. The checked tile takes an ink edge. */
 function Option({ name, checked, onSelect, children }: { name: string; checked: boolean; onSelect: () => void; children: ReactNode }) {
   return (
-    <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-inner border border-edge bg-bg px-4 text-base font-medium transition-[border-color,box-shadow] duration-(--dur-micro) has-checked:border-ink has-checked:shadow-[inset_0_0_0_1px_var(--color-ink)] has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink">
+    <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-inner border border-edge bg-surface px-4 text-base font-medium transition-[border-color,box-shadow] duration-(--dur-micro) has-checked:border-ink has-checked:shadow-[inset_0_0_0_1px_var(--color-ink)] has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink">
       <input type="radio" name={name} className="sr-only" checked={checked} onChange={onSelect} />
       {children}
     </label>

@@ -65,7 +65,7 @@ export function ModelProbe() {
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-10 px-4 py-10 sm:px-10">
       <header className="flex flex-col gap-2 border-b border-line pb-6">
-        <h1 className="text-heading font-semibold tracking-[-0.02em]">Tier 1 timing probe</h1>
+        <h1 className="display text-title">Tier 1 timing probe</h1>
         <p className="text-muted">Model: {MODEL_ID}</p>
         <p className="text-muted">WebGPU: {'gpu' in navigator ? 'yes' : 'no'}</p>
       </header>
