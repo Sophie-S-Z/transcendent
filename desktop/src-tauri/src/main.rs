@@ -2,7 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use controls::{Kind, Window};
-use enigo::{Direction, Enigo, Key, Keyboard, Settings};
+use enigo::{Direction, Enigo, Key, Keyboard, NewConError, Settings};
 
 // The reader types are used only on Windows and in tests.
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -40,7 +40,11 @@ fn key_for(name: &str) -> Option<Key> {
 #[tauri::command]
 fn press_key(key: String) -> Result<(), String> {
     let k = key_for(&key).ok_or(format!("Key not allowed: {key}"))?;
-    let mut enigo = Enigo::new(&Settings::default()).map_err(|e| e.to_string())?;
+    let mut enigo = Enigo::new(&Settings::default()).map_err(|e| match e {
+        // macOS lets an app send keys only with the Accessibility permission.
+        NewConError::NoPermission => "The key was not sent. Allow Transcendent Switch in System Settings > Privacy & Security > Accessibility, then open the app again.".to_string(),
+        e => e.to_string(),
+    })?;
     enigo.key(k, Direction::Click).map_err(|e| e.to_string())
 }
 

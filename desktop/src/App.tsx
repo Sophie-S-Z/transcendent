@@ -24,6 +24,8 @@ const MODES: [Mode, string][] = [
   ['switch', 'Switch'],
   ['predict', 'Predict'],
 ]
+// Predict mode reads apps with Windows UI Automation, so other systems get Switch mode only.
+const WINDOWS = navigator.userAgent.includes('Windows')
 
 function load(): Saved {
   try {
@@ -45,6 +47,7 @@ const PROMPT: Record<Stage, string> = {
 /** The window: Switch mode or Predict mode. Only one mode uses the camera at a time. */
 export function App() {
   const [saved, setSaved] = useState(load)
+  const mode = WINDOWS ? saved.mode : 'switch'
   const save = (next: Saved) => {
     setSaved(next)
     localStorage.setItem(STORE, JSON.stringify(next))
@@ -52,17 +55,19 @@ export function App() {
   return (
     <main className="flex h-dvh flex-col gap-3 overflow-hidden p-4 select-none">
       <div className="flex gap-2">
-        {MODES.map(([mode, label]) => (
+        {MODES.map(([m, label]) => (
           <button
-            key={mode}
-            onClick={() => save({ ...saved, mode })}
-            className={`btn min-h-10 flex-1 px-3 text-base ${saved.mode === mode ? 'lit' : 'btn-ghost'}`}
+            key={m}
+            disabled={m === 'predict' && !WINDOWS}
+            onClick={() => save({ ...saved, mode: m })}
+            className={`btn min-h-10 flex-1 px-3 text-base ${mode === m ? 'lit' : 'btn-ghost'}`}
           >
             {label}
           </button>
         ))}
       </div>
-      {saved.mode === 'switch' ? (
+      {!WINDOWS && <p className="text-xs text-muted">Predict mode needs Windows. Switch mode works here.</p>}
+      {mode === 'switch' ? (
         <Switch saved={saved} save={save} />
       ) : saved.calibrated ? (
         <Predict blink={saved.blink} />
