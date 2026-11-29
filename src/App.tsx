@@ -50,7 +50,7 @@ export default function App() {
         )
       case 'use':
       case 'session':
-        return <Loop settings={settings} session={screen === 'session'} onExit={back} />
+        return <Loop settings={settings} session={screen === 'session'} onChange={update} onExit={back} />
       case 'results':
         return <Results records={loadLog()} onClose={back} />
       case 'probe':

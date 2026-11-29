@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { sampleWorkspace } from './sample'
-import { applyAction, CAREGIVER, filterValid, HELP_TEXT, validActions, type Workspace } from './workspace'
+import { applyAction, CAREGIVER, filterValid, HELP_TEXT, personalize, validActions, type Workspace } from './workspace'
 
 const act = (ws: Workspace, id: string, text?: string) => applyAction(ws, { id, text })
 
@@ -90,5 +90,20 @@ describe('filterValid', () => {
   it('drops IDs that are not valid and keeps the order (T5)', () => {
     const ids = filterValid(sampleWorkspace(), ['open:mail-deals', 'invented:action', 'open:mail-lunch', 'open:mail-deals'])
     expect(ids.map((a) => a.id)).toEqual(['open:mail-deals', 'open:mail-lunch'])
+  })
+})
+
+describe('personalize', () => {
+  const chat = (ws: Workspace) => ws.threads.find((t) => t.id === CAREGIVER)!
+
+  it('names the caregiver and puts the user phrases first', () => {
+    const ws = personalize(sampleWorkspace(), ' Maya ', ['Please open the window', ' '])
+    expect(chat(ws).contact).toBe('Maya')
+    expect(chat(ws).drafts[0]).toBe('Please open the window')
+    expect(chat(ws).drafts).toContain('I need water.')
+  })
+
+  it('keeps the sample when nothing is set', () => {
+    expect(personalize(sampleWorkspace(), '', [])).toEqual(sampleWorkspace())
   })
 })

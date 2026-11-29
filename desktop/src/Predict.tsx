@@ -175,10 +175,10 @@ export function Predict({ blink }: { blink: BlinkConfig }) {
   })
 
   // A held blink selects when the eyes open. A hold of 3 seconds stops the scan and selects nothing.
-  const { videoRef, progress, paused, status, error } = useSignal(onSelect, blink, true, () => stopRef.current())
+  const { videoRef, progress, paused, status, error, closedAt } = useSignal(onSelect, blink, true, () => stopRef.current())
 
   // The highlight moves every 1.2 s.
-  useScanTimer(scan, items.length, STEP_MS, layer.kind === 'paused' || paused)
+  const ms = useScanTimer(scan, items.length, { stepMs: STEP_MS, paused: layer.kind === 'paused' || paused, closedAt })
 
   const exportCsv = () => {
     const a = document.createElement('a')
@@ -225,7 +225,7 @@ export function Predict({ blink }: { blink: BlinkConfig }) {
             className="enter"
             style={{ '--i': i } as CSSProperties}
           >
-            <Card compact label={it.label} highlight={i === index} progress={progress} />
+            <Card compact label={it.label} highlight={i === index} progress={progress} ms={ms} closed={closedAt !== null} />
           </div>
         ))}
       </div>

@@ -14,21 +14,33 @@ Live app: https://sophie-s-z.github.io/transcendent/
 4. Send and delete actions need a second select on a confirm screen. Other actions show an Undo bar for 5 seconds.
 5. Free text uses three complete drafts, then next-word suggestions, then a row-column scanning keyboard with the most frequent letters first (`src/text/entry.ts`).
 
+While the eyes are closed, the highlight stays on the item that the user saw. A close in the first 300 ms of an item takes the item before it, because people react late to a moving light. When the hold time ends, a two-note chime sounds and the voice of the browser says the label, so the user knows the result before they open their eyes (`src/input/useScan.ts`, `src/ui/sound.ts`).
+
 A held blink comes from the MediaPipe Face Landmarker eye-blink scores. A calibration of about 16 seconds (natural blinks, a look down at the keyboard, and one held blink) sets the threshold above the look-down level and sets the hold time. A 1-minute reading test checks for false selects and raises the hold time if a natural blink came close to it (`src/input/blink.ts`).
 
 ## Evaluation
 
-The baseline mode uses the same workspace with fixed category menus and the scanning keyboard only: no ranking, no drafts, and no word suggestions. "Start test session" runs the 10 tasks, the 5 "Call for help" tests, and hold-out tasks. The app records signals, time, errors, and prediction hits for each task, and the results screen exports the log as CSV (`src/eval/`).
+The baseline mode uses the same workspace with fixed category menus and the scanning keyboard only: no ranking, no drafts, and no word suggestions. With "Test mode" on, "Start test session" on the setup screen runs the 10 tasks, the 5 "Call for help" tests, and hold-out tasks. The app records signals, time, errors, and prediction hits for each task, and the results screen exports the log as CSV (`src/eval/`).
 
 `npm run simulate` runs a simulated user that uses only the space bar and always selects the correct item. Its counts are the lowest possible for this design. They are not results from people.
 
 ### Demo scenarios
 
-The setup screen has a scenario list. "Evaluation" is the measured set above. Five more packs give the demo its own sample data, tasks, and automatic checks: Needs and care, Work mail and calendar, Study, Health, and Judges’ live demo. A sixth pack, Setup, is a 2-step checklist for the caregiver on the setup screen. The profiles in the packs are illustrative. They are not real people. The log records the scenario with each task (`src/eval/scenarios.ts`).
+In test mode, the setup screen has a scenario list. "Evaluation" is the measured set above. Five more packs give the demo its own sample data, tasks, and automatic checks: Needs and care, Work mail and calendar, Study, Health, and Judges’ live demo. A sixth pack, Setup, is a 2-step checklist for the caregiver on the setup screen. The profiles in the packs are illustrative. They are not real people. The log records the scenario with each task (`src/eval/scenarios.ts`).
+
+### What the tests taught us
+
+Friends and family tried the app over the Thanksgiving break. Their feedback gave three concerns, and the last night went to them:
+
+1. **"I did not know what I picked until I opened my eyes."** The highlight kept moving during the hold, so a select could land on the next item. Now the highlight locks when the eyes close. A chime and the spoken label confirm the select while the eyes are still closed, and a "Selected" banner shows it after they open.
+2. **"One late blink cost me a full round."** A close in the first 300 ms of an item now selects the item before it (the reaction grace, 0 to 500 ms in the settings). The first item, which is the most likely one, gets 1.5 times the step time. After a round with no select, the next round is 20% slower. A thin bar in the highlighted card shows the time left.
+3. **"It looks like a prototype."** The test controls now hide behind a "Test mode" switch. The caregiver can set a theme (Pine calm, High contrast, Daylight), the text size, the highlight style, the voice, and auditory scanning, and the user can change most of them by scan from "Something else", then "Preferences". The caregiver's name goes on the caregiver chat, and up to 3 "My phrases" come first in its replies.
+
+These fixes came after the test sessions, so no tester used them yet. The sessions gave feedback, not measured numbers.
 
 ### Limits
 
-- No person with a motor impairment tested the app. The testers had no motor impairment.
+- No person with a motor impairment tested the app. The testers were friends and family, and none of them has a motor impairment.
 - The sample data and the reply drafts were written with knowledge of the 10 tasks. The hold-out tasks, written by a second person after the code freeze, check this bias.
 - The keyboard has no capital letters.
 
@@ -74,4 +86,4 @@ The two browser tests use `playwright-core`. Set `CHROME` to the path of a Chrom
 
 ## Stack
 
-TypeScript, React, Vite, Tailwind CSS, MediaPipe Face Landmarker, WebLLM, Paper Shaders (the backdrop and the metal mark), Tauri (the Windows switch), Familjen Grotesk and IBM Plex Mono. The face model is in `public/models`. The MediaPipe WebAssembly files are copied from `node_modules` on install.
+TypeScript, React, Vite, Tailwind CSS, MediaPipe Face Landmarker, WebLLM, Tauri (the Windows switch), Familjen Grotesk and IBM Plex Mono. The face model is in `public/models`. The MediaPipe WebAssembly files are copied from `node_modules` on install.

@@ -1,5 +1,6 @@
 import { DEFAULT_CONFIG, type BlinkConfig } from './input/blink'
 import type { Mode } from './eval/log'
+import { GRACE_MS } from './input/useScan'
 
 export type Theme = 'pine' | 'contrast' | 'daylight'
 export type TextSize = 'large' | 'xl'
@@ -42,7 +43,7 @@ export const DEFAULTS: Settings = {
   blink: DEFAULT_CONFIG,
   camera: true,
   stepMs: 1200,
-  graceMs: 300,
+  graceMs: GRACE_MS,
   sound: true,
   voice: true,
   readAloud: false,

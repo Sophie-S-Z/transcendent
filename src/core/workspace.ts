@@ -147,6 +147,21 @@ export function filterValid(ws: Workspace, ids: string[]): Action[] {
   return [...new Set(ids)].flatMap((id) => byId.get(id) ?? [])
 }
 
+/**
+ * Puts the caregiver's name on the caregiver chat and the user's own phrases first in its replies.
+ * The test sessions do not use it, so the measured tasks stay the same.
+ */
+export function personalize(ws: Workspace, caregiver: string, phrases: string[]): Workspace {
+  const name = caregiver.trim()
+  const own = phrases.map((p) => p.trim()).filter(Boolean)
+  return {
+    ...ws,
+    threads: ws.threads.map((t) =>
+      t.id === CAREGIVER ? { ...t, contact: name || t.contact, drafts: [...new Set([...own, ...t.drafts])] } : t,
+    ),
+  }
+}
+
 export const words = (s: string) => s.trim().split(/\s+/).filter(Boolean)
 
 /**
