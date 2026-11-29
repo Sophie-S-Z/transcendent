@@ -34,7 +34,7 @@ Friends and family tried the app over the Thanksgiving break. Their feedback gav
 
 1. **"I did not know what I picked until I opened my eyes."** The highlight kept moving during the hold, so a select could land on the next item. Now the highlight locks when the eyes close. A chime and the spoken label confirm the select while the eyes are still closed, and a "Selected" banner shows it after they open.
 2. **"One late blink cost me a full round."** A close in the first 300 ms of an item now selects the item before it (the reaction grace, 0 to 500 ms in the settings). The first item, which is the most likely one, gets 1.5 times the step time. After a round with no select, the next round is 20% slower. A thin bar in the highlighted card shows the time left.
-3. **"It looks like a prototype."** The test controls now hide behind a "Test mode" switch. The caregiver can set a theme (Pine calm, High contrast, Daylight), the text size, the highlight style, the voice, and auditory scanning, and the user can change most of them by scan from "Something else", then "Preferences". The caregiver's name goes on the caregiver chat, and up to 3 "My phrases" come first in its replies.
+3. **"It looks like a prototype."** The test controls now hide behind a "Test mode" switch. The caregiver can set a theme (Chrome night, Monet day, High contrast), the text size, the highlight style, the voice, and auditory scanning, and the user can change most of them by scan from "Something else", then "Preferences". The caregiver's name goes on the caregiver chat, and up to 3 "My phrases" come first in its replies.
 
 These fixes came after the test sessions, so no tester used them yet. The sessions gave feedback, not measured numbers.
 
@@ -86,4 +86,4 @@ The two browser tests use `playwright-core`. Set `CHROME` to the path of a Chrom
 
 ## Stack
 
-TypeScript, React, Vite, Tailwind CSS, MediaPipe Face Landmarker, WebLLM, Tauri (the Windows switch), Familjen Grotesk and IBM Plex Mono. The face model is in `public/models`. The MediaPipe WebAssembly files are copied from `node_modules` on install.
+TypeScript, React, Vite, Tailwind CSS, MediaPipe Face Landmarker, WebLLM, Paper Shaders (the grain backdrop, the liquid chrome mark, and the dithered loader), Tauri (the Windows switch), Instrument Serif, Familjen Grotesk, and IBM Plex Mono. The face model is in `public/models`. The MediaPipe WebAssembly files are copied from `node_modules` on install.

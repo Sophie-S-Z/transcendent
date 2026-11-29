@@ -3,6 +3,12 @@ import type { Mode } from './eval/log'
 import { GRACE_MS } from './input/useScan'
 
 export type Theme = 'pine' | 'contrast' | 'daylight'
+/** The theme names. The IDs stay the same, so saved settings keep working. */
+export const THEMES: [Theme, string][] = [
+  ['pine', 'Chrome night'],
+  ['daylight', 'Monet day'],
+  ['contrast', 'High contrast'],
+]
 export type TextSize = 'large' | 'xl'
 export type HighlightStyle = 'fill' | 'outline'
 

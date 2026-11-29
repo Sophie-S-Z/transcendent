@@ -35,7 +35,7 @@ export function Results({ records, onClose }: { records: TaskRecord[]; onClose: 
   return (
     <main className="mx-auto flex min-h-dvh max-w-6xl flex-col gap-10 px-4 py-10 sm:px-10">
       <header className="flex flex-wrap items-center gap-4 border-b border-line pb-6">
-        <h1 className="mr-auto text-heading font-semibold tracking-[-0.02em]">Results</h1>
+        <h1 className="mr-auto display text-title">Results</h1>
         <button type="button" onClick={() => downloadCsv(toCsv(records))} className="btn lit text-lg">
           Export CSV
         </button>
@@ -50,7 +50,7 @@ export function Results({ records, onClose }: { records: TaskRecord[]; onClose: 
         <>
           <section className="grid gap-4 md:grid-cols-3">
             {summaries.map((s) => (
-              <article key={s.mode} className="flex flex-col gap-4 rounded-outer border border-line bg-surface p-6 sm:p-8">
+              <article key={s.mode} className="flex flex-col gap-4 glass rounded-outer border border-line p-6 sm:p-8">
                 <div>
                   <h2 className="text-body font-semibold">{MODE_LABEL[s.mode]}</h2>
                   <p className="text-muted">{s.tasks} tasks</p>
