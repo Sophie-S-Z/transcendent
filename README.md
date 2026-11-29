@@ -6,6 +6,8 @@ All processing occurs in the browser. No camera frame and no workspace content l
 
 Live app: https://sophie-s-z.github.io/transcendent/
 
+New to the app? Read the [Getting Started Guide](GETTING_STARTED.md).
+
 ## How it works
 
 1. A built-in workspace (mail, messages, calendar, notes) with sample data lists every valid action for its state (`src/core/workspace.ts`).

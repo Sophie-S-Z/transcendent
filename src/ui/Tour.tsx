@@ -1,6 +1,6 @@
 // The getting started tour. It shows on the first visit, and the setup screen can show it again.
 // It works like the app: the highlight moves between its cards, and a held blink, any key, or a click selects.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useScan, useScanTimer } from '../input/useScan'
 import { useSignal } from '../input/useSignal'
 import type { Settings } from '../settings'
@@ -47,47 +47,69 @@ const STEPS: Step[] = [
   },
 ]
 
-type Box = { top: number; left: number; width: number; height: number }
-/** The space between the light ring and its target. */
-const PAD = 8
-/** The space above a target after the tour scrolls to it. */
-const MARGIN = 24
+type Shape = { top: number; left: number; width: number; height: number; radius: number }
+/** The time for the ring and the card to move to the next step. */
+const MOVE_MS = 450
+const ease = (t: number) => 1 - (1 - t) ** 4
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+/** The space between the light ring and its target. It is smaller on a narrow screen, so the ring stays on the screen. */
+const pad = () => (innerWidth < 640 ? 12 : 16)
 
-function boxOf(el: Element | null): Box | null {
-  if (!el) return null
+/** The ring around el. Its radius is the radius of el plus the space, so the two corners have one center. No el gives a point at the center. */
+function shapeOf(el: Element | null): Shape {
+  if (!el) return { top: innerHeight / 2, left: innerWidth / 2, width: 0, height: 0, radius: 0 }
+  const p = pad()
   const { top, left, width, height } = el.getBoundingClientRect()
-  return { top: top - PAD, left: left - PAD, width: width + 2 * PAD, height: height + 2 * PAD }
+  // A target with square corners takes the corner of the cards.
+  const radius = (parseFloat(getComputedStyle(el).borderTopLeftRadius) || 20) + p
+  return { top: top - p, left: left - p, width: width + 2 * p, height: height + 2 * p, radius }
 }
-const same = (a: Box | null, b: Box | null) =>
-  a === b || (!!a && !!b && a.top === b.top && a.left === b.left && a.width === b.width && a.height === b.height)
 
-/** Scrolls the target near the top of the screen and follows its place on each frame, also during the scroll. */
-function useSpot(target: string | undefined) {
-  const [box, setBox] = useState<Box | null>(null)
+/** How far the page scrolls to put a target near the top of the screen. It is 0 when the target is already there. */
+function scrollFor(r: DOMRect) {
+  const margin = pad() + 24
+  if (r.top >= margin && r.top <= innerHeight * 0.25) return 0
+  const room = document.documentElement.scrollHeight - innerHeight - scrollY
+  return Math.min(Math.max(r.top - margin, -scrollY), room)
+}
+
+/**
+ * Scrolls the target near the top of the screen, and moves the ring from the last target to this one.
+ * Each frame reads both places again, so the ring stays on its target during the scroll.
+ */
+function useSpot(target: string | undefined, spot: RefObject<HTMLDivElement | null>) {
+  const last = useRef<Element | null>(null)
   useEffect(() => {
     const el = target ? document.querySelector(`[data-tour="${target}"]`) : null
-    const top = el?.getBoundingClientRect().top
-    if (top !== undefined && (top < MARGIN || top > innerHeight * 0.25)) {
-      const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches
-      scrollBy({ top: top - MARGIN, behavior: smooth ? 'smooth' : 'instant' })
-    }
+    const from = last.current
+    last.current = el
+    const by = el ? scrollFor(el.getBoundingClientRect()) : 0
+    if (by) scrollBy({ top: by, behavior: reduced() ? 'instant' : 'smooth' })
+    const start = performance.now()
+    const still = reduced()
     let raf = 0
-    const follow = () => {
-      const next = boxOf(el)
-      setBox((b) => (same(b, next) ? b : next))
-      raf = requestAnimationFrame(follow)
+    const frame = (now: number) => {
+      const t = still ? 1 : ease(Math.min(1, (now - start) / MOVE_MS))
+      const a = shapeOf(from)
+      const b = shapeOf(el)
+      const style = spot.current?.style
+      if (style) {
+        for (const k of ['top', 'left', 'width', 'height'] as const) style[k] = `${a[k] + (b[k] - a[k]) * t}px`
+        style.borderRadius = `${a.radius + (b.radius - a.radius) * t}px`
+      }
+      raf = requestAnimationFrame(frame)
     }
-    follow()
+    raf = requestAnimationFrame(frame)
     return () => cancelAnimationFrame(raf)
-  }, [target])
-  return box
+  }, [target, spot])
 }
 
 export function Tour({ settings, onClose }: { settings: Settings; onClose: () => void }) {
   const [step, setStep] = useState(0)
   const { title, body, target } = STEPS[step]
   const last = step === STEPS.length - 1
-  const box = useSpot(target)
+  const spot = useRef<HTMLDivElement>(null)
+  useSpot(target, spot)
   const scan = useScan({ kind: 'tour' })
   const next = () => {
     if (last) return onClose()
@@ -133,20 +155,35 @@ export function Tour({ settings, onClose }: { settings: Settings; onClose: () =>
   const dialog = useRef<HTMLDivElement>(null)
   useEffect(() => dialog.current?.focus(), [])
 
-  // On a narrow screen, the card goes to the top when its target is in the lower half.
+  // On a narrow screen, the card goes to the top when its target ends in the lower half after the scroll.
   // On a wide screen, the card goes to the column that does not hold the target.
-  const atTop = !!box && box.top > innerHeight * 0.45
-  const side = !box ? '' : box.left + box.width / 2 < innerWidth / 2 ? 'lg:left-auto lg:right-10 lg:w-lg' : 'lg:right-auto lg:left-10 lg:w-lg'
-  const place = atTop ? 'top-4 lg:top-auto lg:bottom-4' : 'bottom-4'
+  // It reads the page one time for each step, before the scroll starts, so the card does not jump during the scroll.
+  const place = useMemo(() => {
+    const r = target ? document.querySelector(`[data-tour="${target}"]`)?.getBoundingClientRect() : undefined
+    if (!r) return 'bottom-4'
+    const top = r.top - scrollFor(r)
+    const side = r.left + r.width / 2 < innerWidth / 2 ? 'lg:left-auto lg:right-10 lg:w-lg' : 'lg:right-auto lg:left-10 lg:w-lg'
+    return `${top > innerHeight * 0.45 ? 'top-4 lg:top-auto lg:bottom-4' : 'bottom-4'} ${side}`
+  }, [target])
+
+  // When the card changes its place, it glides from the old place to the new one.
+  const was = useRef({ place, rect: null as DOMRect | null })
+  useLayoutEffect(() => {
+    const d = dialog.current
+    if (!d) return
+    const now = d.getBoundingClientRect()
+    const old = was.current
+    was.current = { place, rect: now }
+    if (old.place === place || !old.rect || reduced()) return
+    d.animate([{ translate: `${old.rect.left - now.left}px ${old.rect.top - now.top}px` }, { translate: '0 0' }], {
+      duration: MOVE_MS,
+      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+    })
+  })
 
   return (
     <>
-      <div
-        aria-hidden
-        data-on={box ? '' : undefined}
-        className="tour-spot"
-        style={box ?? { top: '50%', left: '50%', width: 0, height: 0 }}
-      />
+      <div ref={spot} aria-hidden data-on={target ? '' : undefined} className="tour-spot" />
       <div
         ref={dialog}
         tabIndex={-1}
@@ -154,7 +191,7 @@ export function Tour({ settings, onClose }: { settings: Settings; onClose: () =>
         aria-modal
         aria-labelledby="tour-title"
         aria-describedby="tour-body"
-        className={`glass fixed inset-x-4 z-50 mx-auto flex max-w-lg flex-col gap-4 rounded-outer border border-edge p-5 outline-none sm:p-8 ${place} ${side}`}
+        className={`glass fixed inset-x-4 z-50 mx-auto flex max-w-lg flex-col gap-4 rounded-outer border border-edge p-5 outline-none sm:p-8 ${place}`}
       >
         <div className="flex min-h-8 items-center gap-4">
           <p className="caption mr-auto">
@@ -162,7 +199,7 @@ export function Tour({ settings, onClose }: { settings: Settings; onClose: () =>
           </p>
           {settings.camera && status === 'ready' && (
             <span className="caption flex items-center gap-2">
-              <span aria-hidden className="dot" />
+              <span aria-hidden className="dot" style={{ background: 'var(--color-tour)' }} />
               Camera on
             </span>
           )}
