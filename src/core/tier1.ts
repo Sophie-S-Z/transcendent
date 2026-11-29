@@ -1,6 +1,5 @@
 // Tier 1 predictor: a small open model in the browser (WebLLM) ranks the list of valid actions.
 // The model only ranks the given list. filterValid drops every ID that is not valid.
-// The extension uses rankList with a description of the web page.
 
 import type { MLCEngineInterface } from '@mlc-ai/web-llm'
 import { useEffect, useRef, useState } from 'react'
@@ -28,7 +27,7 @@ function describe(ws: Workspace): string {
   return `The ${app} list${query ? `, search "${query}"` : ''}.`
 }
 
-/** Builds the prompt: a short description of the screen, and the numbered list of action labels (excluding help). Asks for the best 5 numbers, comma-separated, best first, and nothing else. The web app and the extension share it. */
+/** Builds the prompt: a short description of the screen, and the numbered list of action labels (excluding help). Asks for the best 5 numbers, comma-separated, best first, and nothing else. */
 export function rankPrompt(description: string, labels: string[]): string {
   const list = labels.map((label, i) => `${i + 1}. ${label}`).join('\n')
   return `The user sees: ${description}\n\nActions:\n${list}\n\nWhich 5 actions will the user most likely choose next? Answer with 5 numbers, comma-separated, best first, and nothing else.`
@@ -46,19 +45,14 @@ export async function loadEngine(onProgress: (text: string) => void): Promise<En
   return CreateMLCEngine(MODEL_ID, { initProgressCallback: (p) => onProgress(p.text) })
 }
 
-/** Asks the model to rank the listed actions, with temperature 0 and max_tokens about 20. Returns only listed IDs, best first. */
-export async function rankList(engine: Engine, description: string, actions: { id: string; label: string }[]): Promise<string[]> {
+/** Asks the model to rank the workspace actions, with temperature 0 and max_tokens about 20. Returns valid IDs, best first, through filterValid. */
+export async function rankWithModel(engine: Engine, ws: Workspace, actions: Action[]): Promise<string[]> {
   const reply = await engine.chat.completions.create({
-    messages: [{ role: 'user', content: rankPrompt(description, actions.map((a) => a.label)) }],
+    messages: [{ role: 'user', content: rankPrompt(describe(ws), actions.map((a) => a.label)) }],
     temperature: 0,
     max_tokens: 20,
   })
-  return parseRanking(reply.choices[0]?.message.content ?? '', actions)
-}
-
-/** Ranks the workspace actions. Returns valid IDs, best first, through filterValid. */
-export async function rankWithModel(engine: Engine, ws: Workspace, actions: Action[]): Promise<string[]> {
-  return filterValid(ws, await rankList(engine, describe(ws), actions)).map((a) => a.id)
+  return filterValid(ws, parseRanking(reply.choices[0]?.message.content ?? '', actions)).map((a) => a.id)
 }
 
 const MODEL_WAIT_MS = 1500

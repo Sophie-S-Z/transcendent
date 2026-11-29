@@ -1,5 +1,6 @@
 // The results screen for the observer and the judges (T15). It shows signals and time next to the baseline.
 import { Fragment } from 'react'
+import { downloadCsv } from '../core/csv'
 import { median, MODE_LABEL, savingPct, summarize, toCsv, type Mode, type TaskRecord } from '../eval/log'
 import { SCENARIOS } from '../eval/scenarios'
 import { TASKS } from '../eval/tasks'
@@ -7,18 +8,6 @@ import { TASKS } from '../eval/tasks'
 const ORDER: Mode[] = ['baseline', 'tier0', 'tier1']
 
 const pct = (x: number) => `${Math.round(x * 100)}%`
-
-/** Starts a download of the CSV log. */
-function exportCsv(records: TaskRecord[]) {
-  const url = URL.createObjectURL(new Blob([toCsv(records)], { type: 'text/csv' }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = 'transcendent-log.csv'
-  document.body.append(a)
-  a.click()
-  a.remove()
-  URL.revokeObjectURL(url)
-}
 
 export function Results({ records, onClose }: { records: TaskRecord[]; onClose: () => void }) {
   const summaries = summarize(records).sort((a, b) => ORDER.indexOf(a.mode) - ORDER.indexOf(b.mode))
@@ -47,7 +36,7 @@ export function Results({ records, onClose }: { records: TaskRecord[]; onClose: 
     <main className="mx-auto flex min-h-dvh max-w-6xl flex-col gap-10 px-4 py-10 sm:px-10">
       <header className="flex flex-wrap items-center gap-4 border-b border-line pb-6">
         <h1 className="mr-auto text-heading font-semibold tracking-[-0.02em]">Results</h1>
-        <button type="button" onClick={() => exportCsv(records)} className="btn lit text-lg">
+        <button type="button" onClick={() => downloadCsv(toCsv(records))} className="btn lit text-lg">
           Export CSV
         </button>
         <button type="button" onClick={onClose} className="btn btn-ghost text-lg">

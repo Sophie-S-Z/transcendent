@@ -2,7 +2,7 @@
 
 Transcendent lets a person finish computer tasks with one signal. The signal is a held blink or a press of any key or switch. The app predicts the next full action, and the user confirms it with one signal.
 
-All processing occurs in the browser. No camera frame and no workspace content leaves the device. There is no server and no account.
+All processing occurs in the browser. No camera frame and no workspace content leaves the device. There is no server and no account. The build adds a Content Security Policy that allows scripts from the site only, and network requests only to the Tier 1 model hosts.
 
 Live app: https://sophie-s-z.github.io/transcendent/
 
@@ -53,7 +53,7 @@ The extension runs the same loop on real web pages. A page reader lists the visi
 - The extension refuses every click and every text entry on a page with a card field.
 - A held blink selects when the eyes open. A held blink of 3 seconds, or the Escape key, stops the scan.
 - Each action goes to a log on the device. The log keeps the newest 5,000 actions. The panel can export or delete it.
-- A setting lets the on-device model (Tier 1) rank the page actions with the page title and the visible text. The model can only change the order of the safe actions on the list.
+- Tier 0 ranks the page actions. The extension has no Tier 1 model, because Chrome Web Store rules forbid code that loads from the web, and WebLLM loads its model library from GitHub. The end-to-end test checks that the package holds no such code.
 
 To load it, run `npm run build:extension`. Open `chrome://extensions`, turn on Developer mode, select "Load unpacked", and select `extension/dist`. The demo sites for the Phase 1 gate are in `public/demo-sites` (mail, video, shop). `npm run test:extension` runs the end-to-end test, which includes hostile pages with hidden and fake buttons.
 

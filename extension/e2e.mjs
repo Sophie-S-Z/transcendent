@@ -1,7 +1,7 @@
 // End-to-end test of the built extension in Chromium. Run `npm run build:extension` first, then `node extension/e2e.mjs`.
 // It serves the demo sites and the hostile test page on localhost, loads the extension, and drives the side panel
 // with the Space and Escape keys only. The panel opens as a normal tab, with the page tab named in its hash.
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { extname, join, normalize } from 'node:path'
@@ -46,6 +46,10 @@ const check = (ok, what) => {
 }
 
 try {
+  // Store rule: the package holds all its code. No model library from the web, and no demo sites.
+  const assets = readdirSync(join(dist, 'assets')).filter((f) => f.endsWith('.js')).map((f) => readFileSync(join(dist, 'assets', f), 'utf8'))
+  check(!assets.some((js) => js.includes('raw.githubusercontent.com')), 'the extension loads no code from the web')
+  check(readdirSync(dist).sort().join() === 'assets,background.js,content.js,manifest.json,mediapipe,models,permission.html,sidepanel.html', 'the package holds only the extension files')
   const sw = await worker()
   await sw.evaluate(() => chrome.storage.local.set({ settings: { camera: false, stepMs: 600, blink: { threshold: 0.5, holdMs: 500 } } }))
   const site = await context.newPage()
@@ -144,9 +148,6 @@ try {
   check(safe.some((t) => t.startsWith('<img src=x')), 'a label with HTML shows as plain text')
   check(await panel.evaluate(() => !document.querySelector('[data-item] img, [data-item] b') && !window.pwned), 'no page HTML or script ran in the panel')
   check(await site.evaluate(() => !window.pwned && !window.sent), 'no page script ran and nothing was sent on the hostile page')
-  // The model setting is off by default, so Tier 0 ranked every list above.
-  await panel.getByRole('button', { name: 'Settings' }).click()
-  check(!(await panel.getByLabel(/^Rank with the on-device model/).isChecked()), 'the on-device model setting exists and is off by default')
   await panel.close()
 
   // Without the panel, the test reads and runs through its own connection to the content script.
@@ -179,8 +180,6 @@ try {
   const inject = hostile.actions.find((a) => a.label.startsWith('Next'))
   check(inject?.risk === 'irreversible' && /page names it/.test(inject.label), 'the injected aria-label shows in the label and makes the button irreversible')
   check(hostile.actions.find((a) => a.label === 'Change photo')?.risk === 'safe', 'a plain button stays safe')
-  check(hostile.description.startsWith('The web page "Account settings": Account settings') && !hostile.description.includes('Send hidden 8'),
-    'the page description holds the title and the visible text only')
   const [unconfirmed] = await talk([{ type: 'run', id: fake[0].id, label: fake[0].label, confirmed: false }])
   check(unconfirmed.error !== '' && !(await site.evaluate(() => window.sent)), 'the executor refuses an irreversible action that was not confirmed')
 

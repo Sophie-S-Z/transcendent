@@ -3,8 +3,7 @@
 // The page reader lists the valid actions. The ranker only orders that list.
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { rankTier0 } from '../src/core/actions'
-import { toCsv } from '../src/core/csv'
-import { loadEngine, rankList, useModelRanking, type Engine } from '../src/core/tier1'
+import { downloadCsv, toCsv } from '../src/core/csv'
 import { DEFAULT_CONFIG, type BlinkConfig } from '../src/input/blink'
 import { useScan, useScanTimer } from '../src/input/useScan'
 import { useSignal } from '../src/input/useSignal'
@@ -18,14 +17,13 @@ import {
   allowedWithPayments,
   appendLog,
   GROUPS,
-  mergeRanking,
   PAYMENT_NOTICE,
   type LogRow,
   type PageAction,
   type PageState,
 } from './page'
 
-type Settings = { camera: boolean; stepMs: number; blink: BlinkConfig; model: boolean }
+type Settings = { camera: boolean; stepMs: number; blink: BlinkConfig }
 type Tab = { id: number; origin: string | null; nav: number }
 type Layer =
   | { kind: 'home' }
@@ -36,18 +34,15 @@ type Layer =
   | { kind: 'paused' }
 type Item = { label: string; run: () => void; target?: string }
 
-const DEFAULTS: Settings = { camera: true, stepMs: 1200, blink: DEFAULT_CONFIG, model: false }
+const DEFAULTS: Settings = { camera: true, stepMs: 1200, blink: DEFAULT_CONFIG }
 const SHOWN = 4
-// A short list keeps the model inside its 1.5 seconds.
-const MODEL_LIST = 30
-const NO_WEBGPU = 'This computer cannot run WebGPU, so the built-in ranker orders the actions.'
 // The e2e test opens this page as a normal tab and names the page tab in the hash. Web pages cannot open it.
 const FIXED_TAB = Number(new URLSearchParams(location.hash.slice(1)).get('tab')) || null
 
 const originOf = (url?: string) => (url && /^https?:/.test(url) ? new URL(url).origin : null)
 const hostOf = (origin: string) => new URL(origin).host
 const pattern = (origin: string) => `${origin}/*`
-/** A key for the list of actions on the page. A new key restarts the scan and asks the model again. */
+/** A key for the list of actions on the page. A new key restarts the scan. */
 const listOf = (s: PageState) => s.actions.map((a) => `${a.id}:${a.label}:${a.risk}`).join('|')
 
 /** A value in chrome.storage.local. `ready` is false until the first read ends. */
@@ -100,42 +95,12 @@ async function addLog(row: LogRow) {
   await chrome.storage.local.set({ log: appendLog(log as LogRow[], row) })
 }
 
-/** Tier 1: the on-device model loads in the background when the caregiver turns it on. Until it is ready, Tier 0 ranks. */
-function useEngine(on: boolean) {
-  const [engine, setEngine] = useState<Engine | null>(null)
-  const [status, setStatus] = useState('')
-  useEffect(() => {
-    if (!on) return
-    let live = true
-    let loaded: Engine | null = null
-    const load = async () => {
-      // The download starts only when this computer has a WebGPU adapter.
-      if (!(await navigator.gpu?.requestAdapter())) {
-        if (live) setStatus(NO_WEBGPU)
-        return
-      }
-      loaded = await loadEngine((text) => live && setStatus(text))
-      if (live) setEngine(loaded)
-      else loaded.unload()
-    }
-    load().catch((e: unknown) => live && setStatus(`The model did not load, so the built-in ranker orders the actions. ${String(e)}`))
-    return () => {
-      live = false
-      loaded?.unload()
-      setEngine(null)
-      setStatus('')
-    }
-  }, [on])
-  return { engine, status }
-}
-
 export function Panel() {
   const tab = useTab()
   const [sites, setSites, sitesReady] = useStored<string[]>('sites', [])
   const [stored, setSettings, settingsReady] = useStored('settings', DEFAULTS)
   // Settings saved by an older version miss the newer keys.
   const settings = { ...DEFAULTS, ...stored }
-  const { engine, status } = useEngine(settingsReady && settings.model)
   const [granted, setGranted] = useState(false)
   const [view, setView] = useState<'scan' | 'setup'>('scan')
   const [cameraKey, setCameraKey] = useState(0)
@@ -189,9 +154,8 @@ export function Panel() {
           </button>
         )}
       </header>
-      {status && !engine && <p className="text-base text-muted">{status}</p>}
       {allowed && view === 'scan' && tab ? (
-        <Scan key={cameraKey} tab={tab} origin={origin} settings={settings} engine={engine} />
+        <Scan key={cameraKey} tab={tab} origin={origin} settings={settings} />
       ) : (
         <Setup origin={origin} allowed={allowed} sites={sites} settings={settings} onSettings={setSettings} onTurnOn={turnOn} onRemove={remove} />
       )}
@@ -222,13 +186,7 @@ function Setup({
   const [log, setLog] = useStored<LogRow[]>('log', [])
   const [sure, setSure] = useState(false)
   const set = (patch: Partial<Settings>) => onSettings({ ...settings, ...patch })
-  const exportCsv = () => {
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([toCsv(['time', 'site', 'label', 'risk'], log.map((r) => [r.time, r.site, r.label, r.risk]))], { type: 'text/csv' }))
-    a.download = 'transcendent-log.csv'
-    a.click()
-    URL.revokeObjectURL(a.href)
-  }
+  const exportCsv = () => downloadCsv(toCsv(['time', 'site', 'label', 'risk'], log.map((r) => [r.time, r.site, r.label, r.risk])))
   return (
     <div className="flex flex-col gap-8 text-lg">
       <section className="flex flex-col items-start gap-4">
@@ -282,14 +240,6 @@ function Setup({
         </p>
       </section>
 
-      <section className="flex flex-col divide-y divide-line">
-        <h2 className="pb-2 text-sm text-muted">Ranking</h2>
-        <label className={row}>
-          Rank with the on-device model (needs WebGPU, downloads about 400 MB once)
-          <input type="checkbox" className="switch" checked={settings.model} onChange={(e) => set({ model: e.target.checked })} />
-        </label>
-      </section>
-
       <section className="flex flex-col gap-3">
         <h2 className="text-sm text-muted">Log on this laptop</h2>
         <p>{log.length} actions</p>
@@ -314,7 +264,7 @@ function Setup({
 }
 
 /** The scan loop on one allowed page. */
-function Scan({ tab, origin, settings, engine }: { tab: Tab; origin: string | null; settings: Settings; engine: Engine | null }) {
+function Scan({ tab, origin, settings }: { tab: Tab; origin: string | null; settings: Settings }) {
   const site = origin ?? ''
   const [page, setPage] = useState<PageState | null>(null)
   const scan = useScan<Layer>({ kind: 'home' })
@@ -335,18 +285,6 @@ function Scan({ tab, origin, settings, engine }: { tab: Tab; origin: string | nu
 
   const actions = useMemo(() => (page ? page.actions.filter((a) => !page.payments || allowedWithPayments(a.kind)) : []), [page])
   const tier0 = useMemo(() => rankTier0(actions, counts), [actions, counts])
-  // Each new list asks the model. The answer is for one list. Until it comes, the home screen shows no action cards.
-  // After 1.5 s the model stops, and Tier 0 ranks. The scan starts again on the first card.
-  const list = page ? listOf(page) : ''
-  const ids = useModelRanking(
-    page ? engine : null,
-    list,
-    (e) => rankList(e, page!.description, tier0.filter((a) => a.risk === 'safe').slice(0, MODEL_LIST)),
-    () => {
-      if (layer.kind === 'home') scan.restart()
-    },
-  )
-  const ranked = ids && mergeRanking(ids, tier0)
 
   const done = (a: PageAction) => {
     addLog({ time: new Date().toISOString(), site, label: a.label, risk: a.risk })
@@ -433,7 +371,7 @@ function Scan({ tab, origin, settings, engine }: { tab: Tab; origin: string | nu
     switch (layer.kind) {
       case 'home':
         return [
-          ...(ranked ?? []).slice(0, SHOWN).map(toItem),
+          ...tier0.slice(0, SHOWN).map(toItem),
           { label: 'Something else', run: () => go({ kind: 'groups' }) },
           { label: 'Stop', run: stop },
         ]
@@ -535,7 +473,7 @@ function Scan({ tab, origin, settings, engine }: { tab: Tab; origin: string | nu
         </p>
       )}
       <div className="flex items-center gap-4">
-        <h2 className="flex-1 text-lg text-muted">{!page ? 'Reading the page' : layer.kind === 'home' && !ranked ? 'Thinking' : title}</h2>
+        <h2 className="flex-1 text-lg text-muted">{!page ? 'Reading the page' : title}</h2>
         {layer.kind === 'paused' && <Ring progress={progress} size={56} />}
       </div>
       {layer.kind === 'typing' && (
