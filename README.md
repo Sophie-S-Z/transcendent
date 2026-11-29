@@ -1,20 +1,28 @@
 # Transcendent
 
-Transcendent lets a person finish computer tasks with one signal. The signal is a held blink or a press of any key or switch. The app predicts the next full action, and the user confirms it with one signal.
+**One held blink, one whole task.** Transcendent lets a person who can move only one muscle use a computer. A webcam sees a held blink, and any key or assistive switch works too. In place of one letter at a time, the app offers the next whole action, such as "Reply to Mom", and one signal confirms it.
+
+**[Try it now](https://sophie-s-z.github.io/transcendent/)** (press the space bar in place of a blink) · [Download for Windows, Mac and Chrome](https://github.com/Sophie-S-Z/transcendent/releases/latest) · [Getting Started Guide](GETTING_STARTED.md) · [Privacy policy](PRIVACY.md)
+<!-- Add the demo video link here: · [Demo video](https://youtu.be/...) -->
+
+![The Transcendent home screen. The lit card at the top is the next predicted action. Smaller cards below offer Reply to Mom, Say aloud, Message Sam, and Call for help.](docs/screenshot.jpg)
+
+| An 8-word reply to Mom | Signals |
+| --- | --- |
+| Scanning keyboard | 83 |
+| Transcendent | 3 |
+
+The counts come from a simulated user that never makes a mistake. Over all 10 test tasks, the median was 16 signals on the keyboard and 3 with Transcendent. See [Evaluation](#evaluation).
 
 All processing occurs in the browser. No camera frame and no workspace content leaves the device. There is no server and no account. The build adds a Content Security Policy that allows scripts from the site only, and network requests only to the Tier 1 model hosts and to ntfy.sh for the optional phone alert.
 
-Live app: https://sophie-s-z.github.io/transcendent/
-
-Privacy: see the [privacy policy](PRIVACY.md).
-
-New to the app? Read the [Getting Started Guide](GETTING_STARTED.md).
-
 ## Why it matters
+
+<!-- Add one or two true sentences here on why you started Transcendent. -->
 
 Some people can move only one muscle. ALS, a high spinal cord injury, a stroke, or cerebral palsy can take away speech and hand control. About 30,000 people in the United States live with ALS alone ([CDC, 2018 data](https://cdc.gov/als/media/pdfs/2024/05/FAQS-Prevalence-2018.pdf)).
 
-Their usual tool is a switch that scans a keyboard one letter at a time. For these systems, "rates of 1 wpm and lower are common" ([arXiv 1712.10073](https://ar5iv.arxiv.org/html/1712.10073)). Transcendent asks for one choice per action in place of one choice per letter. In the simulated test below, an 8-word reply took 83 signals on the scanning keyboard and 3 with Transcendent.
+Their usual tool is a switch that scans a keyboard one letter at a time. For these systems, "rates of 1 wpm and lower are common" ([arXiv 1712.10073](https://ar5iv.arxiv.org/html/1712.10073)). Transcendent asks for one choice per action in place of one choice per letter.
 
 ## Install
 
