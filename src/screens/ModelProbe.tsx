@@ -76,7 +76,7 @@ export function ModelProbe() {
         {progress && <p className="text-muted">{progress}</p>}
         {loadMs !== undefined && (
           <p>
-            Load time: <span className="font-mono">{Math.round(loadMs)}</span> ms
+            Load time: {Math.round(loadMs)} ms
           </p>
         )}
       </section>
@@ -85,7 +85,7 @@ export function ModelProbe() {
           Time 5 ranking prompts
         </button>
         {times.length > 0 && (
-          <ol className="flex list-decimal flex-col gap-1 pl-6 font-mono">
+          <ol className="flex list-decimal flex-col gap-1 pl-6">
             {times.map((t, i) => (
               <li key={i}>{Math.round(t)} ms</li>
             ))}
@@ -94,7 +94,7 @@ export function ModelProbe() {
         {med !== undefined && (
           <div className="flex items-baseline gap-6 border-t border-line pt-4 self-stretch">
             <p>
-              Median: <span className="font-mono">{Math.round(med)}</span> ms
+              Median: {Math.round(med)} ms
             </p>
             <p className="text-heading font-semibold">
               {med <= LIMIT_MS ? 'PASS' : 'FAIL'}

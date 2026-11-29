@@ -136,7 +136,7 @@ export function BlinkLab({
     <main className="mx-auto flex min-h-dvh max-w-6xl flex-col gap-10 px-4 py-10 sm:px-10">
       <header className="flex flex-wrap items-baseline justify-between gap-4 border-b border-line pb-6">
         <h1 className="display text-title">Calibrate my blink</h1>
-        <span className="eyebrow flex items-center gap-2">
+        <span className="caption flex items-center gap-2">
           {status === 'ready' && <span aria-hidden className="dot live" />}
           {status === 'loading' && <DitherLoader size={24} />}
           {status === 'ready' ? 'Camera on' : status === 'loading' ? 'Starting the camera' : 'Error'}
@@ -151,18 +151,18 @@ export function BlinkLab({
           <div className="flex items-center gap-8 glass rounded-outer border border-line p-6">
             <div className="flex flex-col items-center gap-1">
               <Ring progress={progress} size={112} glow={glow} />
-              <span className="font-mono text-2xl">{selects}</span>
+              <span className="text-2xl">{selects}</span>
               <span className="text-base text-muted">selects</span>
             </div>
             <dl className="grid flex-1 grid-cols-[auto_1fr] gap-x-6 gap-y-2">
               <dt className="text-muted">Score</dt>
-              <dd className="font-mono">{frame?.score == null ? 'No face' : frame.score.toFixed(2)}</dd>
+              <dd>{frame?.score == null ? 'No face' : frame.score.toFixed(2)}</dd>
               <dt className="text-muted">Frame time</dt>
-              <dd className="font-mono">{frame ? `${frame.detectMs.toFixed(0)} ms` : '-'}</dd>
+              <dd>{frame ? `${frame.detectMs.toFixed(0)} ms` : '-'}</dd>
               <dt className="text-muted">Threshold</dt>
-              <dd className="font-mono">{cfg.threshold.toFixed(2)}</dd>
+              <dd>{cfg.threshold.toFixed(2)}</dd>
               <dt className="text-muted">Hold</dt>
-              <dd className="font-mono">{cfg.holdMs} ms</dd>
+              <dd>{cfg.holdMs} ms</dd>
             </dl>
           </div>
           <div className="flex flex-col gap-3">
@@ -194,9 +194,9 @@ export function BlinkLab({
         </section>
 
         <section className="flex min-w-0 flex-col gap-6">
-          {STEP[stage.name] && <p className="eyebrow">{STEP[stage.name]}</p>}
+          {STEP[stage.name] && <p className="caption">{STEP[stage.name]}</p>}
           <p className="display text-title">{PROMPT[stage.name]}</p>
-          {busy && <p className="font-mono text-muted">{Math.ceil(remaining / 1000)} s left</p>}
+          {busy && <p className="text-muted">{Math.ceil(remaining / 1000)} s left</p>}
           {gate && (
             <div className="enter flex flex-col gap-2 border-t border-line pt-5">
               <p className="text-body">
@@ -204,9 +204,9 @@ export function BlinkLab({
                 <strong className="font-semibold">{gate.falseSelects === 0 ? 'Pass' : 'Fail'}</strong>
               </p>
               <p className="text-muted">
-                Longest natural blink <span className="font-mono">{Math.round(gate.longest)}</span> ms. Hold time{' '}
-                <span className="font-mono">{gate.holdMs}</span> ms. Margin{' '}
-                <span className="font-mono">{Math.round(gate.holdMs - gate.longest)}</span> ms.
+                Longest natural blink {Math.round(gate.longest)} ms. Hold time{' '}
+                {gate.holdMs} ms. Margin{' '}
+                {Math.round(gate.holdMs - gate.longest)} ms.
               </p>
             </div>
           )}

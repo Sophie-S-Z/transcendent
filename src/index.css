@@ -1,13 +1,11 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/familjen-grotesk/wght.css';
-@import '@fontsource/ibm-plex-mono/400.css';
-@import '@fontsource/instrument-serif/400.css';
-@import '@fontsource/instrument-serif/400-italic.css';
+@import '@fontsource-variable/unbounded/wght.css';
 
 /* The only source of color, type, space, radius, and motion. Three themes:
    Chrome night (the default, no attribute on <html>): a grainy aurora behind frosted glass, and a liquid chrome highlight.
    Monet day: cream paper, a soft impressionist wash, and a pearl highlight.
-   High contrast: black, white, and one yellow highlight, with no texture and no glass.
+   High contrast: black, white, and one aqua highlight, with no texture and no glass.
    The lit card is the brightest and the most solid thing on every screen, so the eye finds it first. */
 @theme {
   --color-bg: oklch(0.15 0.03 275);
@@ -18,8 +16,8 @@
   --color-line: oklch(1 0 0 / 0.12);
   /* A stronger edge for controls a mouse clicks. */
   --color-edge: oklch(1 0 0 / 0.24);
-  /* The neon edge of a locked card and the live dot. */
-  --color-accent: oklch(0.84 0.13 190);
+  /* The neon edge of a locked card and the live dot: electric mint, 120 degrees from the violet page. */
+  --color-accent: oklch(0.86 0.15 155);
   /* The primary button and its text. */
   --color-primary: oklch(0.95 0.01 275);
   --color-on-primary: oklch(0.15 0.03 275);
@@ -29,8 +27,8 @@
   --color-lock: oklch(0.42 0.17 290);
 
   --font-sans: 'Familjen Grotesk Variable', system-ui, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
-  --font-display: 'Instrument Serif', Georgia, serif;
+  /* Headings only. Body text, cards, and numbers (tabular figures) use the grotesk. */
+  --font-display: 'Unbounded Variable', 'Familjen Grotesk Variable', system-ui, sans-serif;
 
   /* 24, 32, 48 px at the 16 px root. The display size is the top card. */
   --text-body: 1.5rem;
@@ -38,9 +36,9 @@
   --text-heading: 2rem;
   --text-heading--line-height: 1.1;
   --text-title: 3rem;
-  --text-title--line-height: 1.05;
-  --text-hero: clamp(3.25rem, 1.5rem + 5vw, 6rem);
-  --text-hero--line-height: 0.95;
+  --text-title--line-height: 1.1;
+  --text-hero: clamp(2rem, 1rem + 5vw, 4rem);
+  --text-hero--line-height: 1.05;
   --text-display: clamp(2rem, 1rem + 5vw, 4rem);
   --text-display--line-height: 1.1;
 
@@ -79,6 +77,8 @@
     oklch(0.86 0.03 300) 100%
   );
   --primary-image: var(--chrome);
+  /* Shadows take the hue of the scene, not black. */
+  --shade: oklch(0.1 0.08 275 / 0.55);
   /* The frost on glass, and a thin bright edge on its top like light on a lens. */
   --frost: blur(22px) saturate(150%);
   --glass-edge: inset 0 1px 0 oklch(1 0 0 / 0.16), inset 0 0 0 1px oklch(1 0 0 / 0.04);
@@ -90,7 +90,7 @@
   /* The theme swatches on the setup screen read these. */
   --swatch-pine: linear-gradient(135deg, oklch(0.25 0.1 290), oklch(0.4 0.09 200) 55%, oklch(0.92 0.01 275) 56%);
   --swatch-daylight: linear-gradient(135deg, oklch(0.88 0.06 300), oklch(0.9 0.06 160) 55%, oklch(0.25 0.03 260) 56%);
-  --swatch-contrast: linear-gradient(135deg, oklch(0 0 0) 55%, oklch(0.92 0.19 100) 56%);
+  --swatch-contrast: linear-gradient(135deg, oklch(0 0 0) 55%, oklch(0.87 0.14 190) 56%);
 }
 
 html[data-theme='daylight'] {
@@ -118,10 +118,11 @@ html[data-theme='daylight'] {
   --page: radial-gradient(ellipse 70% 60% at 10% 0%, oklch(0.88 0.06 300 / 0.8), transparent 70%),
     radial-gradient(ellipse 70% 60% at 95% 95%, oklch(0.9 0.07 160 / 0.7), transparent 70%), var(--color-bg);
   --primary-image: none;
+  --shade: oklch(0.45 0.08 300 / 0.22);
   color-scheme: light;
 }
 
-/* High contrast: no glass, no texture, no gradient. Solid black, white text, and one yellow highlight. */
+/* High contrast: no glass, no texture, no gradient. Solid black, white text, and one aqua highlight at 15:1. */
 html[data-theme='contrast'] {
   --color-bg: oklch(0 0 0);
   --color-surface: oklch(0.17 0 0);
@@ -129,10 +130,10 @@ html[data-theme='contrast'] {
   --color-muted: oklch(0.9 0 0);
   --color-line: oklch(1 0 0 / 0.5);
   --color-edge: oklch(1 0 0 / 0.75);
-  --color-accent: oklch(0.92 0.19 100);
-  --color-primary: oklch(0.92 0.19 100);
+  --color-accent: oklch(0.87 0.14 190);
+  --color-primary: oklch(0.87 0.14 190);
   --color-on-primary: oklch(0 0 0);
-  --color-fill: oklch(0.92 0.19 100);
+  --color-fill: oklch(0.87 0.14 190);
   --color-on-fill: oklch(0 0 0);
   --color-lock: oklch(0 0 0);
   --chrome: none;
@@ -175,22 +176,18 @@ p {
   text-underline-offset: 0.2em;
 }
 
-/* The serif voice: big headings, with one italic word. */
+/* Headings: Unbounded, a wide geometric face with round, molten curves like the chrome mark. */
 @utility display {
   font-family: var(--font-display);
-  font-weight: 400;
-  letter-spacing: -0.01em;
-  & em {
-    font-style: italic;
-  }
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
-/* A small all-caps label above a heading. */
-@utility eyebrow {
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+/* A short muted label in sentence case, for status and section names. */
+@utility caption {
+  font-size: 1rem;
+  font-weight: 500;
   color: var(--color-muted);
 }
 
@@ -242,6 +239,7 @@ p {
   border: 1px solid transparent;
   padding-inline: var(--space-3);
   font-weight: 600;
+  text-box: trim-both cap alphabetic;
   transition:
     background-color var(--dur-micro) linear,
     border-color var(--dur-micro) linear;
@@ -351,11 +349,10 @@ input[type='range'] {
 .card[data-large] {
   min-height: 12rem;
   padding: var(--space-3) var(--space-4);
-  font-family: var(--font-display);
   font-size: var(--text-display);
   line-height: 1.05;
-  font-weight: 400;
-  letter-spacing: -0.01em;
+  font-weight: 700;
+  letter-spacing: -0.035em;
 }
 .card[data-compact] {
   min-height: 4rem;
@@ -381,7 +378,7 @@ input[type='range'] {
   background: var(--chrome), var(--color-fill);
   color: var(--color-on-fill);
   border-color: transparent;
-  box-shadow: var(--glass-edge), 0 18px 48px -16px oklch(0 0 0 / 0.55);
+  box-shadow: var(--glass-edge), 0 1px 2px var(--shade), 0 14px 36px -14px var(--shade);
 }
 .card[data-compact][data-highlight] {
   padding-inline-end: 3rem;

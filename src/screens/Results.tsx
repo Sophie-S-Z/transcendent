@@ -56,14 +56,14 @@ export function Results({ records, onClose }: { records: TaskRecord[]; onClose: 
                   <p className="text-muted">{s.tasks} tasks</p>
                 </div>
                 <div>
-                  <p className="font-mono text-title">{s.medianSignals}</p>
+                  <p className="text-title">{s.medianSignals}</p>
                   <p>median signals per task</p>
                   <p className="text-muted">
-                    range <span className="font-mono">{s.minSignals}</span> to <span className="font-mono">{s.maxSignals}</span>
+                    range {s.minSignals} to {s.maxSignals}
                   </p>
                 </div>
                 <div>
-                  <p className="font-mono text-heading">{(s.medianMs / 1000).toFixed(1)} s</p>
+                  <p className="text-heading">{(s.medianMs / 1000).toFixed(1)} s</p>
                   <p>median time</p>
                 </div>
                 {s.mode !== 'baseline' && (
@@ -74,10 +74,10 @@ export function Results({ records, onClose }: { records: TaskRecord[]; onClose: 
                       </p>
                     )}
                     <p>
-                      Top action correct: <span className="font-mono">{pct(s.topRate)}</span>
+                      Top action correct: {pct(s.topRate)}
                     </p>
                     <p>
-                      On screen: <span className="font-mono">{pct(s.top5Rate)}</span>
+                      On screen: {pct(s.top5Rate)}
                     </p>
                   </div>
                 )}
@@ -112,7 +112,7 @@ export function Results({ records, onClose }: { records: TaskRecord[]; onClose: 
                       {title(id)}
                     </td>
                     {summaries.map((s) => (
-                      <td key={s.mode} className="py-2.5 pr-6 font-mono">
+                      <td key={s.mode} className="py-2.5 pr-6">
                         {cell(scenario, id, s.mode)}
                       </td>
                     ))}

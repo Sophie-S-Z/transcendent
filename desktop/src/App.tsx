@@ -165,7 +165,7 @@ function Switch({ saved, save }: { saved: Saved; save: (next: Saved) => void }) 
           <Ring progress={progress} size={104} glow={progress >= 1} />
         </div>
       </div>
-      <p className="font-mono text-xs text-muted">
+      <p className="text-xs text-muted">
         Hold {(heldMs / 1000).toFixed(2)} of {(saved.blink.holdMs / 1000).toFixed(2)} s · Threshold{' '}
         {saved.blink.threshold.toFixed(2)}
       </p>

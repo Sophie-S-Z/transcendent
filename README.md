@@ -86,4 +86,4 @@ The two browser tests use `playwright-core`. Set `CHROME` to the path of a Chrom
 
 ## Stack
 
-TypeScript, React, Vite, Tailwind CSS, MediaPipe Face Landmarker, WebLLM, Paper Shaders (the grain backdrop, the liquid chrome mark, and the dithered loader), Tauri (the Windows switch), Instrument Serif, Familjen Grotesk, and IBM Plex Mono. The face model is in `public/models`. The MediaPipe WebAssembly files are copied from `node_modules` on install.
+TypeScript, React, Vite, Tailwind CSS, MediaPipe Face Landmarker, WebLLM, Paper Shaders (the grain backdrop, the liquid chrome mark, and the dithered loader), Tauri (the Windows switch), Unbounded (headings) and Familjen Grotesk (all other text and numbers). The face model is in `public/models`. The MediaPipe WebAssembly files are copied from `node_modules` on install.
