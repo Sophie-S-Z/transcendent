@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { countKey, rankActions, type Counts } from '../core/predict'
 import { loadEngine, rankWithModel, useModelRanking, type Engine } from '../core/tier1'
-import { applyAction, helpAction, personalize, validActions, type Action, type Workspace } from '../core/workspace'
+import { applyAction, helpAction, personalize, validActions, withCaregiver, type Action, type Workspace } from '../core/workspace'
 import { appendLog, MODE_LABEL, SESSION, testerName } from '../eval/log'
 import { scenarioById, type Scenario } from '../eval/scenarios'
 import type { Task } from '../eval/tasks'
@@ -82,10 +82,9 @@ export function Loop({
   const { mode, stepMs } = settings
   const baseline = mode === 'baseline'
   const scenario = scenarioById(settings.scenario)
-  // The test session keeps the sample names, so the measured tasks stay the same.
-  const [ws, setWs] = useState(() =>
-    session ? scenario.workspace() : personalize(scenario.workspace(), settings.caregiverName, settings.phrases),
-  )
+  // Every mode uses the caregiver's name. The test session leaves out the user's phrases, so the measured reply lists stay the same.
+  const personal = (w: Workspace) => personalize(w, settings.caregiverName, session ? [] : settings.phrases)
+  const [ws, setWs] = useState(() => personal(scenario.workspace()))
   const scan = useScan<Layer>({ kind: 'home' })
   const { layer, index, setIndex, version, go, now } = scan
   const [history, setHistory] = useState<Workspace[]>([])
@@ -132,13 +131,33 @@ export function Loop({
     setTrial((t) => (t && !t.end && when(t) ? { ...t, end: { ms: Math.round(performance.now() - t.t0), completed } } : t))
 
   // Each ended trial goes to the session log one time.
+  const save = (t: Trial & { end: NonNullable<Trial['end']> }) => {
+    const { task, end, t0: _, ...counters } = t
+    appendLog({ session: SESSION, tester: testerName(settings.tester), mode, task: task.id, ...counters, ...end, scenario: scenario.id })
+  }
   const saved = useRef<Trial | null>(null)
   useEffect(() => {
     if (!trial?.end || saved.current === trial) return
     saved.current = trial
-    const { task, end, t0: _, ...counters } = trial
-    appendLog({ session: SESSION, tester: testerName(settings.tester), mode, task: task.id, ...counters, ...end, scenario: scenario.id })
-  }, [trial, mode, settings.tester, scenario.id])
+    save({ ...trial, end: trial.end })
+  })
+  // A trial that is still open when the observer exits or closes the page goes to the log as not completed.
+  const leave = useRef(() => {})
+  useEffect(() => {
+    leave.current = () => {
+      if (!trial || trial.end) return
+      save({ ...trial, end: { ms: Math.round(performance.now() - trial.t0), completed: false } })
+      setTrial(null)
+    }
+  })
+  useEffect(() => {
+    const onHide = () => leave.current()
+    addEventListener('pagehide', onHide)
+    return () => {
+      removeEventListener('pagehide', onHide)
+      onHide()
+    }
+  }, [])
 
   const run = (a: Action, text?: string) => {
     const next = applyAction(ws, { id: a.id, text })
@@ -273,10 +292,10 @@ export function Loop({
     return () => clearTimeout(id)
   }, [selected])
 
-  const { videoRef, progress, paused, status, error, closedAt } = useSignal(onSelect, settings.blink, settings.camera)
+  const { videoRef, progress, paused, status, error, closedAt, selects } = useSignal(onSelect, settings.blink, settings.camera)
 
   // The highlight moves in rank order at the speed the user sets (T7). It locks while the eyes are closed.
-  const ms = useScanTimer(scan, items.length, { stepMs, paused, closedAt, graceMs: settings.graceMs })
+  const { ms, spent } = useScanTimer(scan, items.length, { stepMs, paused, closedAt, selects, graceMs: settings.graceMs })
   const closed = closedAt !== null
 
   // Auditory scanning: the voice names each item when the highlight arrives and the eyes are open.
@@ -286,7 +305,7 @@ export function Loop({
   }, [settings.readAloud, closed, paused, label, index, version])
 
   const startTrial = (task: Task) => {
-    setWs(task.start())
+    setWs(personal(task.start()))
     setHistory([])
     setUndo(null)
     setCounts({})
@@ -333,6 +352,7 @@ export function Loop({
       {session && (
         <Observer
           scenario={scenario}
+          caregiver={settings.caregiverName}
           trial={trial}
           holdout={holdout}
           setHoldout={setHoldout}
@@ -359,7 +379,7 @@ export function Loop({
             <div className="grid grid-cols-6 gap-4">
               {items.map((it, i) => (
                 <div key={it.label} className="enter" style={stagger(i)}>
-                  <Card label={it.label} highlight={i === index} progress={progress} ms={ms} closed={closed} />
+                  <Card label={it.label} highlight={i === index} progress={progress} ms={ms} spent={spent} closed={closed} />
                 </div>
               ))}
             </div>
@@ -377,7 +397,7 @@ export function Loop({
                     urgent={it.urgent}
                     highlight={i === index}
                     progress={progress}
-                    ms={ms}
+                    ms={ms} spent={spent}
                     closed={closed}
                   />
                 </div>
@@ -408,6 +428,7 @@ const stagger = (i: number) => ({ '--i': i }) as CSSProperties
 /** The observer panel. The observer uses the mouse. These clicks are not signals. */
 function Observer({
   scenario,
+  caregiver,
   trial,
   holdout,
   setHoldout,
@@ -415,6 +436,7 @@ function Observer({
   onEnd,
 }: {
   scenario: Scenario
+  caregiver: string
   trial: Trial | null
   holdout: string
   setHoldout: (s: string) => void
@@ -425,7 +447,7 @@ function Observer({
   if (trial && !trial.end)
     return (
       <section className="flex flex-wrap items-center gap-4 border-b border-line pb-5">
-        <p className="mr-auto text-xl">Task: {trial.task.instruction}</p>
+        <p className="mr-auto text-xl">Task: {withCaregiver(trial.task.instruction, caregiver)}</p>
         <button className={button} onClick={() => onEnd(true)}>
           Mark done
         </button>
@@ -443,7 +465,7 @@ function Observer({
         </p>
       )}
       {scenario.tasks.map((t) => (
-        <button key={t.id} className={button} onClick={() => onStart(t)} title={t.instruction}>
+        <button key={t.id} className={button} onClick={() => onStart(t)} title={withCaregiver(t.instruction, caregiver)}>
           {typeof t.id === 'number' ? `Task ${t.id}` : t.title.replace('Call for help, state', 'Help')}
         </button>
       ))}

@@ -10,6 +10,7 @@ export function Card({
   compact = false,
   urgent = false,
   ms,
+  spent = 0,
   closed,
 }: {
   label: string
@@ -22,6 +23,8 @@ export function Card({
   urgent?: boolean
   /** The time of the highlight on this item. With it, the card shows a bar that empties over this time. */
   ms?: number
+  /** The part of ms already used, after a normal blink. The bar continues from there. */
+  spent?: number
   /** True while the eyes are closed. Without it, a hold in progress counts as closed. */
   closed?: boolean
 }) {
@@ -37,7 +40,7 @@ export function Card({
       className="card"
     >
       {label}
-      {highlight && !!ms && !shut && <span aria-hidden className="card-time" style={{ animationDuration: `${ms}ms` }} />}
+      {highlight && !!ms && !shut && <span aria-hidden className="card-time" style={{ animationDuration: `${ms}ms`, animationDelay: `${-spent}ms` }} />}
       {shut && <Eye progress={progress} />}
     </div>
   )

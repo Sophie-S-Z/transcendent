@@ -8,6 +8,7 @@ const NO_FACE_PAUSE_MS = 2000
 /**
  * One "select" signal from a held blink or from any key (T3). onSelect gets true for a blink and false for a key.
  * closedAt is the time the eyes closed, or null while they are open, so the scan can lock the item.
+ * selects counts the selects, so the scan can tell a normal blink (no select) from a select.
  * The app pauses when the camera sees no face for 2 seconds (T4).
  * During the pause, the next select only ends the pause.
  * With onLong, a held blink selects when the eyes open, and a hold of 3 seconds calls onLong and selects nothing.
@@ -16,6 +17,7 @@ export function useSignal(onSelect: (blink: boolean) => void, blink: BlinkConfig
   const [progress, setProgress] = useState(0)
   const [paused, setPaused] = useState(false)
   const [closedAt, setClosedAt] = useState<number | null>(null)
+  const [selects, setSelects] = useState(0)
   const machine = useRef(initialBlink)
   const hold = useRef({ start: 0, toggled: false })
   const lastFace = useRef<number | null>(null)
@@ -32,7 +34,10 @@ export function useSignal(onSelect: (blink: boolean) => void, blink: BlinkConfig
       pausedRef.current = false
       lastFace.current = null
       setPaused(false)
-    } else onSelectRef.current(blink)
+    } else {
+      setSelects((n) => n + 1)
+      onSelectRef.current(blink)
+    }
   }
   const signalRef = useRef(signal)
   useEffect(() => {
@@ -74,5 +79,5 @@ export function useSignal(onSelect: (blink: boolean) => void, blink: BlinkConfig
     machine.current = r.state
   }, camera)
 
-  return { videoRef, status, error, progress, paused, closedAt }
+  return { videoRef, status, error, progress, paused, closedAt, selects }
 }

@@ -61,28 +61,46 @@ type Timing = {
   paused: boolean
   /** The time the eyes closed, or null while they are open. The scan stops on the locked item while they are closed. */
   closedAt?: number | null
+  /** The count of selects from useSignal. A close that ends with no new select is a normal blink. */
+  selects?: number
   graceMs?: number
 }
 
 /**
- * Moves the highlight one item at a time, in a loop, and returns the time of the current item.
+ * Moves the highlight one item at a time, in a loop, and gives the time of the current item and the part of it already used.
  * In a keyboard row (a layer with a row number), one full pass with no select returns to the row list.
- * When the eyes close, the highlight locks; when they open with no select, the same item gets its full time again.
+ * When the eyes close, the highlight locks and its time stops.
+ * A normal blink (the eyes open with no select) puts the highlight back where it was, and its time continues from where it stopped.
  */
 export function useScanTimer<L extends { kind: string }>(
   scan: ReturnType<typeof useScan<L>>,
   count: number,
-  { stepMs, paused, closedAt = null, graceMs = GRACE_MS }: Timing,
-): number {
-  const latest = useRef({ scan, count })
+  { stepMs, paused, closedAt = null, selects = 0, graceMs = GRACE_MS }: Timing,
+): { ms: number; spent: number } {
+  const latest = useRef({ scan, count, selects })
   useEffect(() => {
-    latest.current = { scan, count }
+    latest.current = { scan, count, selects }
   })
   const ms = stepTime(scan.index, stepMs, scan.missed)
+  // Each arrival of the highlight is a new object, so it names one visit to one item.
+  const arrival = scan.arrival.current
+  /** The time already used on one visit, before the last stop. */
+  const used = useRef({ arrival, ms: 0 })
+  /** The visit before a close, to put back after a normal blink. */
+  const before = useRef<{ index: number; arrival: Arrival; selects: number } | null>(null)
 
   useEffect(() => {
-    if (closedAt === null) return
-    const { scan: s } = latest.current
+    const { scan: s, selects: n } = latest.current
+    if (closedAt === null) {
+      const b = before.current
+      before.current = null
+      if (b && b.selects === n && b.arrival !== s.arrival.current) {
+        s.arrival.current = b.arrival
+        s.setIndex(b.index)
+      }
+      return
+    }
+    before.current = { index: s.index, arrival: s.arrival.current, selects: n }
     const i = lockIndex(s.index, s.arrival.current, closedAt, graceMs)
     if (i !== s.index) s.moveTo(i, null)
   }, [closedAt, graceMs])
@@ -90,15 +108,30 @@ export function useScanTimer<L extends { kind: string }>(
   const stopped = paused || closedAt !== null
   useEffect(() => {
     if (stopped) return
-    const id = setTimeout(() => {
-      const { scan: s, count: n } = latest.current
-      const l = s.layer as L & { row?: number | null }
-      if (s.index + 1 >= n && l.row != null) return s.go({ ...l, row: null })
-      if (s.index + 1 >= n) s.setMissed(true)
-      s.moveTo((s.index + 1) % n, s.index)
-    }, ms)
-    return () => clearTimeout(id)
-  }, [scan.version, scan.index, stopped, ms])
+    if (used.current.arrival !== arrival) used.current = { arrival, ms: 0 }
+    const visit = used.current
+    const start = performance.now()
+    const id = setTimeout(
+      () => {
+        const { scan: s, count: n } = latest.current
+        const l = s.layer as L & { row?: number | null }
+        if (s.index + 1 >= n && l.row != null) return s.go({ ...l, row: null })
+        if (s.index + 1 >= n) s.setMissed(true)
+        s.moveTo((s.index + 1) % n, s.index)
+      },
+      Math.max(0, ms - visit.ms),
+    )
+    return () => {
+      clearTimeout(id)
+      visit.ms += performance.now() - start
+    }
+  }, [arrival, stopped, ms])
 
-  return ms
+  // The bar on the card shows the used time when the scan starts again after a stop.
+  const [shown, setShown] = useState({ arrival, ms: 0 })
+  useEffect(() => {
+    if (stopped) setShown({ ...used.current })
+  }, [stopped])
+
+  return { ms, spent: shown.arrival === arrival ? Math.min(shown.ms, ms) : 0 }
 }
