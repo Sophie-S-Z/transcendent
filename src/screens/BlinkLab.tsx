@@ -11,7 +11,7 @@ import {
   type Sample,
 } from '../input/blink'
 import { useFaceBlink, type FaceFrame } from '../input/useFaceBlink'
-import { click } from '../ui/sound'
+import { chime, click, speak } from '../ui/sound'
 import { Ring } from '../ui/Ring'
 
 // Calibration: 8 s of natural blinks, 4 s of a look down, then one held blink (the stage stops when it ends, 8 s or less).
@@ -22,6 +22,8 @@ const STAGE_MS = { natural: 8_000, down: 4_000, held: 8_000, reading: 60_000 }
 type Stage =
   | { name: 'idle' | 'failed' }
   | { name: 'natural' | 'down' | 'held' | 'reading'; start: number }
+
+const STEP: Partial<Record<Stage['name'], string>> = { natural: 'Step 1 of 3', down: 'Step 2 of 3', held: 'Step 3 of 3' }
 
 const PROMPT: Record<Stage['name'], string> = {
   idle: 'Sit 50 to 70 cm from the camera, with light on your face.',
@@ -79,7 +81,11 @@ export function BlinkLab({
       held.current.push(...sample)
       if (heldBlinkDone(natural.current, held.current) || f.t - stage.start >= STAGE_MS.held) {
         const next = calibrate(natural.current, down.current, held.current)
-        if (next) setCfg(next)
+        if (next) {
+          setCfg(next)
+          speak('Done. You can open your eyes.')
+          chime()
+        }
         setStage({ name: next ? 'idle' : 'failed' })
       }
       return
@@ -126,22 +132,22 @@ export function BlinkLab({
   const busy = stage.name !== 'idle' && stage.name !== 'failed'
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-6xl flex-col gap-10 px-10 py-10">
-      <header className="flex items-baseline justify-between border-b border-line pb-5">
-        <h1 className="text-3xl font-bold">Blink calibration</h1>
+    <main className="mx-auto flex min-h-dvh max-w-6xl flex-col gap-10 px-4 py-10 sm:px-10">
+      <header className="flex flex-wrap items-baseline justify-between gap-4 border-b border-line pb-6">
+        <h1 className="text-heading font-semibold tracking-[-0.02em]">Calibrate my blink</h1>
         <span className="text-muted">{status === 'ready' ? 'Camera on' : status === 'loading' ? 'Loading' : 'Error'}</span>
       </header>
 
-      {status === 'error' && <p className="text-accent">Camera or model error: {error}</p>}
+      {status === 'error' && <p className="text-body">Camera or model error: {error}</p>}
 
       <div className="grid gap-12 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
         <section className="flex flex-col gap-6">
-          <video ref={videoRef} muted playsInline className="w-full max-w-[360px] -scale-x-100 rounded-[16px] border border-line bg-surface" />
-          <div className="flex items-center gap-8">
+          <video ref={videoRef} muted playsInline className="w-full max-w-[360px] -scale-x-100 rounded-inner border border-line bg-surface" />
+          <div className="flex items-center gap-8 rounded-outer border border-line bg-surface p-6">
             <div className="flex flex-col items-center gap-1">
               <Ring progress={progress} size={112} glow={glow} />
               <span className="font-mono text-2xl">{selects}</span>
-              <span className="text-sm text-muted">selects</span>
+              <span className="text-base text-muted">selects</span>
             </div>
             <dl className="grid flex-1 grid-cols-[auto_1fr] gap-x-6 gap-y-2">
               <dt className="text-muted">Score</dt>
@@ -154,7 +160,7 @@ export function BlinkLab({
               <dd className="font-mono">{cfg.holdMs} ms</dd>
             </dl>
           </div>
-          <div className="flex flex-col gap-3 border-t border-line pt-5">
+          <div className="flex flex-col gap-3">
             <label className="flex items-center gap-4">
               <span className="w-24">Hold time</span>
               <input
@@ -183,13 +189,14 @@ export function BlinkLab({
         </section>
 
         <section className="flex min-w-0 flex-col gap-6">
-          <p className="text-3xl leading-snug">{PROMPT[stage.name]}</p>
+          {STEP[stage.name] && <p className="text-lg text-muted">{STEP[stage.name]}</p>}
+          <p className="text-heading">{PROMPT[stage.name]}</p>
           {busy && <p className="font-mono text-muted">{Math.ceil(remaining / 1000)} s left</p>}
           {gate && (
             <div className="enter flex flex-col gap-2 border-t border-line pt-5">
-              <p className="text-2xl">
+              <p className="text-body">
                 Gate A: {gate.falseSelects} false {gate.falseSelects === 1 ? 'select' : 'selects'} in 60 s.{' '}
-                <strong className={gate.falseSelects === 0 ? 'text-ink' : 'text-accent'}>{gate.falseSelects === 0 ? 'Pass' : 'Fail'}</strong>
+                <strong className="font-semibold">{gate.falseSelects === 0 ? 'Pass' : 'Fail'}</strong>
               </p>
               <p className="text-muted">
                 Longest natural blink <span className="font-mono">{Math.round(gate.longest)}</span> ms. Hold time{' '}
@@ -221,7 +228,7 @@ export function BlinkLab({
 }
 
 function buttonClass(primary: boolean) {
-  return `btn px-6 text-lg ${primary ? 'lit' : 'btn-ghost'}`
+  return `btn text-lg ${primary ? 'lit' : 'btn-ghost'}`
 }
 
 function ReadingText() {

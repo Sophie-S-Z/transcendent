@@ -31,7 +31,7 @@ function MailView({ ws }: { ws: Workspace }) {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-muted">From {mail.from}</p>
-      <h2 className="text-xl font-semibold">{mail.subject}</h2>
+      <h2 className="text-body font-semibold">{mail.subject}</h2>
       <p className={row}>{mail.pages[ws.view.page]}</p>
       <p className="text-muted">
         Page {ws.view.page + 1} of {mail.pages.length}
@@ -73,12 +73,12 @@ function MessagesView({ ws }: { ws: Workspace }) {
     )
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-xl font-semibold">{thread.contact}</h2>
+      <h2 className="text-body font-semibold">{thread.contact}</h2>
       <ul className="flex flex-col gap-2">
         {thread.messages.map((m, i) => (
           <li
             key={i}
-            className={`max-w-[80%] rounded-[14px] px-4 py-2 ${m.from === 'me' ? 'self-end border border-line bg-ink/15' : 'self-start bg-surface'}`}
+            className={`max-w-[80%] rounded-inner px-4 py-2 ${m.from === 'me' ? 'self-end border border-edge' : 'self-start bg-surface'}`}
           >
             {m.text}
           </li>
@@ -107,13 +107,13 @@ function NotesView({ ws }: { ws: Workspace }) {
   if (note)
     return (
       <div className="flex flex-col gap-4">
-        <h2 className="text-xl font-semibold">{note.title}</h2>
+        <h2 className="text-body font-semibold">{note.title}</h2>
         <p className={`${row} whitespace-pre-wrap`}>{note.body}</p>
       </div>
     )
   return (
     <div className="flex flex-col gap-4">
-      {ws.view.query && <h2 className="text-xl font-semibold">Notes with “{ws.view.query}”</h2>}
+      {ws.view.query && <h2 className="text-body font-semibold">Notes with “{ws.view.query}”</h2>}
       <ul className="flex flex-col gap-2">
         {matchingNotes(ws).map((n) => (
           <li key={n.id} className={row}>
@@ -121,7 +121,7 @@ function NotesView({ ws }: { ws: Workspace }) {
           </li>
         ))}
       </ul>
-      <h2 className="text-xl font-semibold">To-do</h2>
+      <h2 className="text-body font-semibold">To-do</h2>
       <ul className="flex flex-col gap-2">
         {ws.todos.map((t) => (
           <li key={t.id} className={`${row} ${t.done ? 'text-muted line-through' : ''}`}>
