@@ -11,7 +11,7 @@ import { useSignal } from '../src/input/useSignal'
 import { STEP_MAX_MS, STEP_MIN_MS } from '../src/settings'
 import { keyItems } from '../src/text/entry'
 import { Card } from '../src/ui/Card'
-import { click } from '../src/ui/click'
+import { click } from '../src/ui/sound'
 import { Ring } from '../src/ui/Ring'
 import type { FromPage, ToPage } from './content'
 import {

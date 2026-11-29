@@ -12,7 +12,7 @@ import { useSignal } from '../input/useSignal'
 import type { Settings } from '../settings'
 import { acceptWord, draftsFor, keyItems, nextWords } from '../text/entry'
 import { Card } from '../ui/Card'
-import { click } from '../ui/click'
+import { click } from '../ui/sound'
 import { WorkspaceView } from './WorkspaceView'
 
 type Layer =

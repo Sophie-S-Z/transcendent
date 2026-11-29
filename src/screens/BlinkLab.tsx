@@ -11,7 +11,7 @@ import {
   type Sample,
 } from '../input/blink'
 import { useFaceBlink, type FaceFrame } from '../input/useFaceBlink'
-import { click } from '../ui/click'
+import { click } from '../ui/sound'
 import { Ring } from '../ui/Ring'
 
 // Calibration: 8 s of natural blinks, 4 s of a look down, then one held blink (the stage stops when it ends, 8 s or less).
