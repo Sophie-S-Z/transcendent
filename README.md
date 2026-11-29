@@ -10,6 +10,12 @@ Privacy: see the [privacy policy](PRIVACY.md).
 
 New to the app? Read the [Getting Started Guide](GETTING_STARTED.md).
 
+## Why it matters
+
+Some people can move only one muscle. ALS, a high spinal cord injury, a stroke, or cerebral palsy can take away speech and hand control. About 30,000 people in the United States live with ALS alone ([CDC, 2018 data](https://cdc.gov/als/media/pdfs/2024/05/FAQS-Prevalence-2018.pdf)).
+
+Their usual tool is a switch that scans a keyboard one letter at a time. For these systems, "rates of 1 wpm and lower are common" ([arXiv 1712.10073](https://ar5iv.arxiv.org/html/1712.10073)). Transcendent asks for one choice per action in place of one choice per letter. In the simulated test below, an 8-word reply took 83 signals on the scanning keyboard and 3 with Transcendent.
+
 ## How it works
 
 1. A built-in workspace (mail, messages, calendar, notes) with sample data lists every valid action for its state (`src/core/workspace.ts`).
