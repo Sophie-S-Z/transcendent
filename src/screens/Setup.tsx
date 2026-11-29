@@ -1,5 +1,7 @@
 // The setup screen for the caregiver. It uses the mouse.
-import type { ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
+import qrcode from 'qrcode-generator'
+import { newTopic, sendAlert, topicUrl } from '../core/alert'
 import { GRACE_MAX_MS, PHRASES_MAX, STEP_MAX_MS, STEP_MIN_MS, TEXT_SIZES, THEMES, type Settings } from '../settings'
 import { loadLog, MODE_HINT, MODE_LABEL, type Mode } from '../eval/log'
 import { scenarioById, SCENARIOS } from '../eval/scenarios'
@@ -103,6 +105,10 @@ export function Setup({ settings, onChange, onNext }: { settings: Settings; onCh
               />
             ))}
           </div>
+        </Group>
+
+        <Group title="Help on a phone">
+          <Phone topic={settings.alertTopic} onChange={(alertTopic) => set({ alertTopic })} />
         </Group>
 
         <Group title="Comfort">
@@ -258,6 +264,59 @@ function Group({ title, children }: { title?: string; children: ReactNode }) {
       {title && <h2 className="display pt-2 pb-2 text-heading">{title}</h2>}
       <div className="flex flex-col divide-y divide-line">{children}</div>
     </section>
+  )
+}
+
+/** Pairs a phone through ntfy. The QR code opens the topic in the ntfy app. */
+function Phone({ topic, onChange }: { topic: string; onChange: (topic: string) => void }) {
+  const [test, setTest] = useState('')
+  const url = topicUrl(topic)
+  const qr = useMemo(() => {
+    if (!topic) return ''
+    const code = qrcode(0, 'M')
+    code.addData(url)
+    code.make()
+    return `data:image/svg+xml,${encodeURIComponent(code.createSvgTag({ scalable: true }))}`
+  }, [topic, url])
+  const pair = (next: string) => {
+    setTest('')
+    onChange(next)
+  }
+
+  if (!topic)
+    return (
+      <div className={`${row} flex-wrap`}>
+        <span className="text-base text-muted">“Call for help” can also send an alert to a phone. Only the help text leaves this device.</span>
+        <button className="btn btn-ghost" onClick={() => pair(newTopic())}>
+          Pair a phone
+        </button>
+      </div>
+    )
+  return (
+    <div className="flex flex-col gap-4 py-4">
+      <p className="text-base text-muted">Install the free ntfy app on the phone, scan the code, and allow alerts.</p>
+      <img src={qr} alt={`QR code for ${url}`} className="size-56 max-w-full rounded-inner" />
+      <a href={url} target="_blank" rel="noreferrer" className="text-base break-all underline">
+        {url}
+      </a>
+      <div className="flex flex-wrap gap-3">
+        <button
+          className="btn lit"
+          onClick={async () => {
+            setTest('Sending…')
+            setTest((await sendAlert(topic, 'This is a test alert from Transcendent.')) ? 'The test alert is sent.' : 'The test alert failed. Check the network.')
+          }}
+        >
+          Send a test alert
+        </button>
+        <button className="btn btn-ghost" onClick={() => pair('')}>
+          Unpair
+        </button>
+      </div>
+      <p role="status" className="text-base text-muted">
+        {test}
+      </p>
+    </div>
   )
 }
 

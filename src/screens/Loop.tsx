@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { countKey, goalId, intentFor, rankHome, type Counts, type Intent } from '../core/predict'
 import { loadEngine, rankWithModel, useModelRanking, type Engine } from '../core/tier1'
-import { applyAction, CAREGIVER, helpAction, personalize, validActions, withCaregiver, type Action, type Workspace } from '../core/workspace'
+import { sendAlert } from '../core/alert'
+import { applyAction, CAREGIVER, HELP_TEXT, helpAction, personalize, validActions, withCaregiver, type Action, type Workspace } from '../core/workspace'
 import { appendLog, loadLog, median, MODE_LABEL, SESSION, testerName } from '../eval/log'
 import { scenarioById, type Scenario } from '../eval/scenarios'
 import { KEYBOARD_BEST, type Task } from '../eval/tasks'
@@ -21,11 +22,14 @@ type Layer =
   | { kind: 'categories' }
   | { kind: 'actions'; category: string }
   | { kind: 'drafts'; action: Action }
-  | { kind: 'typing'; action: Action; text: string; row: number | null }
+  | { kind: 'typing'; action?: Action; text: string; row: Row }
   | { kind: 'confirm'; action: Action; text?: string }
   | { kind: 'prefs' }
+  | { kind: 'say' }
 
-type Item = { label: string; run: () => void; urgent?: boolean }
+/** The open row of the keyboard: a key row, the row of word suggestions, or none. */
+type Row = number | 'words' | null
+type Item = { label: string; run: () => void; urgent?: boolean; speaks?: boolean }
 
 type Trial = {
   task: Task
@@ -40,7 +44,9 @@ type Trial = {
 }
 
 const UNDO_MS = 5000
-const SHOWN = 4 // predicted cards. "Something else" is the fifth.
+// Predicted cards on the home screen. "Something else" is the fifth card. It shows the groups first, so a full miss stays short,
+// and then the next 4 predictions, so a near miss costs one more select and no trip through a group.
+const SHOWN = 4
 
 // "Something else" groups every valid action. Help has its own item in every cycle.
 const CATEGORIES: [string, (a: Action) => boolean][] = [
@@ -55,6 +61,7 @@ const nextOf = <T,>(list: [T, string][], now: T) => list[(list.findIndex(([v]) =
 const nameOf = <T,>(list: [T, string][], now: T) => list.find(([v]) => v === now)?.[1]
 const onOff = (b: boolean) => (b ? 'on' : 'off')
 const SELECTED_MS = 2000
+const SAY = ['Yes', 'No', 'Thank you', 'Please wait', 'I am in pain', 'Please come here']
 
 const inCategory = (ws: Workspace, name: string) => validActions(ws).filter(CATEGORIES.find(([n]) => n === name)![1])
 
@@ -87,6 +94,7 @@ export function Loop({
   const [undo, setUndo] = useState<string | null>(null)
   const [glow, setGlow] = useState(false)
   const [selected, setSelected] = useState<string | null>(null)
+  const [alertStatus, setAlertStatus] = useState('')
   const [trial, setTrial] = useState<Trial | null>(null)
   const [holdout, setHoldout] = useState('')
   const [counts, setCounts] = useState<Counts>({})
@@ -161,6 +169,13 @@ export function Loop({
   /** Runs a on the state `from`. Undo goes back to the state before the select, so it also undoes the trip of an intent. */
   const run = (a: Action, text?: string, from = ws) => {
     const next = applyAction(from, { id: a.id, text })
+    // "Call for help" also alerts the paired phone. Test sessions send no alert, so they stay offline.
+    if (a.verb === 'help' && settings.alertTopic && !session) {
+      setAlertStatus('Sending the alert to the phone…')
+      sendAlert(settings.alertTopic, HELP_TEXT).then((ok) =>
+        setAlertStatus(ok ? 'Alert sent to the phone' : 'Alert failed. The message is in the chat.'),
+      )
+    }
     setCounts((c) => ({ ...c, [countKey(a)]: (c[countKey(a)] ?? 0) + 1 }))
     if (a.reversible) {
       setHistory((h) => [...h, ws])
@@ -222,6 +237,13 @@ export function Loop({
   const care = intentFor(ws, careGoal)
   const careName = ws.threads.find((t) => t.id === CAREGIVER)?.contact
   const careItem: Item[] = care && careName ? [{ label: `Message ${careName}`, run: () => pick(care) }] : []
+  const cards = (from: number, to: number): Item[] => (ranked ?? []).slice(from, to).map((a) => ({ label: a.label, run: () => pick(a) }))
+  // A phrase to the person in the room is not a workspace action, so it does not change counts, history, or Undo.
+  const sayAloud = (text: string) => {
+    speak(text)
+    setSelected(text)
+    home()
+  }
   const set = (patch: Partial<Settings>) => onChange({ ...settings, ...patch })
   const speed = (by: number) => set({ stepMs: Math.min(STEP_MAX_MS, Math.max(STEP_MIN_MS, stepMs + by)) })
 
@@ -233,14 +255,21 @@ export function Loop({
           ...(baseline
             ? categoryItems
             : [
-                ...(ranked ?? []).slice(0, SHOWN).map((a) => ({ label: a.label, run: () => pick(a) })),
+                ...cards(0, SHOWN),
                 { label: 'Something else', run: () => go({ kind: 'categories' }) },
+                ...(session ? [] : [{ label: 'Say aloud', run: () => go({ kind: 'say' }) }]),
                 ...careItem,
               ]),
           helpItem,
         ]
       case 'categories':
-        return [...categoryItems, { label: 'Preferences', run: () => go({ kind: 'prefs' }) }, helpItem, { label: 'Back', run: home }]
+        return [
+          ...categoryItems,
+          ...cards(SHOWN, 2 * SHOWN),
+          { label: 'Preferences', run: () => go({ kind: 'prefs' }) },
+          helpItem,
+          { label: 'Back', run: home },
+        ]
       case 'prefs':
         // Each select changes one preference, and the highlight stays, so the user can select it again.
         return [
@@ -250,6 +279,12 @@ export function Loop({
           { label: `Text: ${nameOf(TEXT_SIZES, settings.textSize)}`, run: () => set({ textSize: nextOf(TEXT_SIZES, settings.textSize)[0] }) },
           { label: `Speak what I pick: ${onOff(settings.voice)}`, run: () => set({ voice: !settings.voice }) },
           { label: `Read each item aloud: ${onOff(settings.readAloud)}`, run: () => set({ readAloud: !settings.readAloud }) },
+          { label: 'Back', run: home },
+        ]
+      case 'say':
+        return [
+          ...[...new Set([...settings.phrases.map((p) => p.trim()).filter(Boolean), ...SAY])].map((p) => ({ label: p, run: () => sayAloud(p), speaks: true })),
+          { label: 'Write my own', run: () => go({ kind: 'typing', text: '', row: null }) },
           { label: 'Back', run: home },
         ]
       case 'actions':
@@ -264,11 +299,15 @@ export function Loop({
           { label: 'Cancel', run: cancel },
         ]
       case 'typing': {
-        const set = (text: string, row: number | null) => go({ ...layer, text, row })
-        const keys = keyItems(layer.text, layer.row, set, () => withText(layer.action, layer.text))
+        const set = (text: string, row: Row) => go({ ...layer, text, row })
+        // The word suggestions are one row, so each letter row waits for one item and not for four.
+        const words = baseline ? [] : nextWords(layer.text, ws)
+        if (layer.row === 'words') return words.map((w) => ({ label: w, run: () => set(acceptWord(layer.text, w), null) }))
+        const done = () => (layer.action ? withText(layer.action, layer.text) : sayAloud(layer.text.trim()))
+        const keys = keyItems(layer.text, layer.row, set, done)
         if (layer.row !== null) return keys
         return [
-          ...(baseline ? [] : nextWords(layer.text, ws).map((w) => ({ label: w, run: () => set(acceptWord(layer.text, w), null) }))),
+          ...(words.length ? [{ label: words.join(' · '), run: () => set(layer.text, 'words') }] : []),
           ...keys,
           { label: 'Cancel', run: cancel },
         ]
@@ -287,7 +326,8 @@ export function Loop({
     const item = items[index]
     if (!item) return
     if (settings.sound) (blink ? chime : click)()
-    if (blink && settings.voice) speak(item.label)
+    // A phrase item speaks in its own run, so the blink voice does not say it two times.
+    if (blink && settings.voice && !item.speaks) speak(item.label)
     addToTrial({ signals: 1 })
     setGlow(true)
     setTimeout(() => setGlow(false), 250)
@@ -342,6 +382,7 @@ export function Loop({
     typing: 'Write',
     confirm: 'Confirm',
     prefs: 'Preferences',
+    say: 'Say aloud',
   }[layer.kind]
 
   return (
@@ -357,6 +398,7 @@ export function Loop({
         {session && <span className="caption">{MODE_LABEL[mode]}</span>}
         {modelStatus && !engine && <span className="max-w-md truncate text-muted">{modelStatus}</span>}
         {status === 'error' && <span>Camera error: {error}. Use any key.</span>}
+        <span role="status" className="empty:hidden">{alertStatus}</span>
         <div className="ml-auto flex items-center gap-6">
           {trial && (
             <p className="text-4xl" aria-live="polite">

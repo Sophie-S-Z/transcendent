@@ -10,32 +10,32 @@ const STEP_MS = 300
 const ROWS = [['␣', 'e', 't', 'a', '⌫', '✓'], ['o', 'i', 'n', 's', 'h', 'r'], ['d', 'l', 'c', 'u', 'm', 'w'], ['f', 'g', 'y', 'p', 'b', 'v'], ['k', 'j', 'x', 'q', 'z'], ['.', ',', '?']]
 const T = (text) => ({ text }) // a text to type
 
-const LUNCH = 'Open: Invitation: Team lunch on Friday'
-const BOOK = 'Open: Invitation: Book club on Tuesday'
+const LUNCH = 'Read Dana Lee’s invite: Team lunch'
+const BOOK = 'Read Ana Ruiz’s invite: Book club'
 const PATHS = {
   tier0: {
     1: [LUNCH, 'Accept invitation', 'Confirm: Accept invitation'],
     2: [BOOK, 'Decline with a reason', 'I am not well this week.', 'Confirm: Decline with a reason'],
     3: ['Message Sam (caregiver)', 'I need water.', 'Confirm: Reply to Sam (caregiver)'],
     4: [LUNCH, 'Add to calendar: Team lunch'],
-    5: ['Open: Clinic news for December', 'Read next page', 'Read next page'],
-    6: ['Something else', 'Open an item', 'Open: Weekly deals', 'Archive this email'],
-    7: ['Something else', 'Go to an app', 'Go to Notes', 'Write a new note', T('I need to call mom'), '✓'],
-    8: ['Something else', 'Go to an app', 'Go to Notes', 'Done: Call the pharmacy'],
+    5: ['Read: Clinic news for December', 'Read next page', 'Read next page'],
+    6: ['Something else', 'Open an item', 'Read: Weekly deals', 'Archive this email'],
+    7: ['Something else', 'Write a new note', T('I need to call mom'), '✓'],
+    8: ['Something else', 'Done: Call the pharmacy'],
     9: ['Reply to Mom', 'Yes, I am free to talk after dinner.', 'Confirm: Reply to Mom'],
-    10: ['Something else', 'Go to an app', 'Go to Notes', 'Find a note by a word', T('medicine'), '✓', 'Open note: Doctor questions'],
+    10: ['Something else', 'Find a note by a word', T('medicine'), '✓', 'Read note: Doctor questions'],
   },
   baseline: {
     1: ['Open an item', LUNCH, 'Change this item', 'Accept invitation', 'Confirm: Accept invitation'],
     2: ['Open an item', BOOK, 'Write or reply', 'Decline with a reason', T('I am not well today'), '✓', 'Confirm: Decline with a reason'],
-    3: ['Go to an app', 'Go to Messages', 'Open an item', 'Open chat: Sam (caregiver)', 'Write or reply', 'Reply to Sam (caregiver)', T('I need water'), '✓', 'Confirm: Reply to Sam (caregiver)'],
+    3: ['Go to an app', 'Go to Messages', 'Open an item', 'Chat with Sam (caregiver)', 'Write or reply', 'Reply to Sam (caregiver)', T('I need water'), '✓', 'Confirm: Reply to Sam (caregiver)'],
     4: ['Open an item', LUNCH, 'Change this item', 'Add to calendar: Team lunch'],
-    5: ['Open an item', 'Open: Clinic news for December', 'Change this item', 'Read next page', 'Change this item', 'Read next page'],
-    6: ['Open an item', 'Open: Weekly deals', 'Change this item', 'Archive this email'],
+    5: ['Open an item', 'Read: Clinic news for December', 'Change this item', 'Read next page', 'Change this item', 'Read next page'],
+    6: ['Open an item', 'Read: Weekly deals', 'Change this item', 'Archive this email'],
     7: ['Go to an app', 'Go to Notes', 'Write or reply', 'Write a new note', T('I need to call mom'), '✓'],
     8: ['Go to an app', 'Go to Notes', 'Change this item', 'Done: Call the pharmacy'],
-    9: ['Go to an app', 'Go to Messages', 'Open an item', 'Open chat: Mom', 'Write or reply', 'Reply to Mom', T('yes, i am free to talk after dinner.'), '✓', 'Confirm: Reply to Mom'],
-    10: ['Go to an app', 'Go to Notes', 'Write or reply', 'Find a note by a word', T('medicine'), '✓', 'Open an item', 'Open note: Doctor questions'],
+    9: ['Go to an app', 'Go to Messages', 'Open an item', 'Chat with Mom', 'Write or reply', 'Reply to Mom', T('yes, i am free to talk after dinner.'), '✓', 'Confirm: Reply to Mom'],
+    10: ['Go to an app', 'Go to Notes', 'Write or reply', 'Find a note by a word', T('medicine'), '✓', 'Open an item', 'Read note: Doctor questions'],
   },
 }
 
@@ -62,13 +62,18 @@ async function choose(label) {
   throw new Error(`No highlight on "${label}". Visible: ${JSON.stringify(await labels())}`)
 }
 
-/** Types text with suggestions when they show the next word, otherwise letter by letter on the keyboard. */
+const KEY_ROWS = new Set(ROWS.map((r) => r.join(' ')))
+/** The row of word suggestions: the first item that is not a key row and not Cancel. */
+const wordRow = async () => (await labels()).find((l) => !KEY_ROWS.has(l) && l !== 'Cancel')
+
+/** Types text with suggestions when their row shows the next word, otherwise letter by letter on the keyboard. */
 async function type(text) {
-  const visible = async () => labels()
   let typed = ''
   for (const word of text.split(' ')) {
     for (let i = 0; i <= word.length; i++) {
-      if ((await visible()).includes(word)) {
+      const row = await wordRow()
+      if (row?.split(' · ').includes(word)) {
+        await choose(row)
         await choose(word)
         typed += `${word} `
         break

@@ -68,7 +68,7 @@ type Timing = {
 
 /**
  * Moves the highlight one item at a time, in a loop, and gives the time of the current item and the part of it already used.
- * In a keyboard row (a layer with a row number), one full pass with no select returns to the row list.
+ * In an open keyboard row (a layer with a row that is not null), one full pass with no select returns to the row list.
  * When the eyes close, the highlight locks and its time stops.
  * A normal blink (the eyes open with no select) puts the highlight back where it was, and its time continues from where it stopped.
  */
@@ -114,7 +114,7 @@ export function useScanTimer<L extends { kind: string }>(
     const id = setTimeout(
       () => {
         const { scan: s, count: n } = latest.current
-        const l = s.layer as L & { row?: number | null }
+        const l = s.layer as L & { row?: unknown }
         if (s.index + 1 >= n && l.row != null) return s.go({ ...l, row: null })
         if (s.index + 1 >= n) s.setMissed(true)
         s.moveTo((s.index + 1) % n, s.index)

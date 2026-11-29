@@ -2,7 +2,7 @@
 
 Transcendent lets a person finish computer tasks with one signal. The signal is a held blink or a press of any key or switch. The app predicts the next full action, and the user confirms it with one signal.
 
-All processing occurs in the browser. No camera frame and no workspace content leaves the device. There is no server and no account. The build adds a Content Security Policy that allows scripts from the site only, and network requests only to the Tier 1 model hosts.
+All processing occurs in the browser. No camera frame and no workspace content leaves the device. There is no server and no account. The build adds a Content Security Policy that allows scripts from the site only, and network requests only to the Tier 1 model hosts and to ntfy.sh for the optional phone alert.
 
 Live app: https://sophie-s-z.github.io/transcendent/
 
@@ -10,11 +10,14 @@ Live app: https://sophie-s-z.github.io/transcendent/
 
 1. A built-in workspace (mail, messages, calendar, notes) with sample data lists every valid action for its state (`src/core/workspace.ts`).
 2. A predictor ranks that list. Tier 0 uses rules and action counts (`src/core/predict.ts`). Tier 1 asks a small open model in the browser through WebLLM and falls back to Tier 0 after 1.5 seconds (`src/core/tier1.ts`). The app drops every predicted ID that is not in the list.
-3. The screen shows the top 4 actions and "Something else". An action can be a one-blink intent: a goal in another app, such as "Reply to Mom" from the inbox. The ranker looks ahead 2 go or open steps, only to items that wait for the user (unread mail, an open invitation, an unanswered message, an open to-do), and one select makes the trip (`src/core/predict.ts`). Each step is a valid action in its state, and Undo goes back to the state before the trip. "Message" the caregiver and "Call for help" are fixed items on the home screen, and "Call for help" is also in "Something else", so it is 2 signals away. A highlight moves through the items, and one signal selects the highlighted item (`src/screens/Loop.tsx`).
+3. The screen shows the top 4 actions and "Something else". An action can be a one-blink intent: a goal in another app, such as "Reply to Mom" from the inbox. The ranker looks ahead 2 go or open steps, only to items that wait for the user (unread mail, an open invitation, an unanswered message, an open to-do), and one select makes the trip (`src/core/predict.ts`). Each step is a valid action in its state, and Undo goes back to the state before the trip. "Message" the caregiver and "Call for help" are fixed items on the home screen, and "Call for help" is also in "Something else", so it is 2 signals away. "Something else" shows the groups first and then the next 4 predictions, so a goal in places 5 to 8 costs one more select. A highlight moves through the items, and one signal selects the highlighted item (`src/screens/Loop.tsx`).
 4. Send and delete actions need a second select on a confirm screen. Other actions show an Undo bar for 5 seconds.
-5. Free text uses three complete drafts, then next-word suggestions, then a row-column scanning keyboard with the most frequent letters first (`src/text/entry.ts`).
+5. "Say aloud" on the home screen speaks a phrase to the person in the room with the browser voice. The list has the user's phrases, some fixed phrases, and "Write my own" (`src/screens/Loop.tsx`).
+6. Free text uses three complete drafts, then a row-column scanning keyboard with the most frequent letters first. The first row of the keyboard holds 4 next-word suggestions, so each letter row waits for one item and not for four (`src/text/entry.ts`).
 
 While the eyes are closed, the highlight stays on the item that the user saw. A close in the first 300 ms of an item takes the item before it, because people react late to a moving light. When the hold time ends, a two-note chime sounds and the voice of the browser says the label, so the user knows the result before they open their eyes (`src/input/useScan.ts`, `src/ui/sound.ts`).
+
+"Call for help" can also alert a phone. On the setup screen, "Pair a phone" makes a random ntfy topic and shows it as a QR code. The caregiver installs the free ntfy app, scans the code, and allows alerts. After that, each confirmed "Call for help" sends the help text to the phone as an urgent alert, and the message also goes to the caregiver chat. Only the help text leaves the device, and test sessions send no alert (`src/core/alert.ts`).
 
 A held blink comes from the MediaPipe Face Landmarker eye-blink scores. A calibration of about 16 seconds (natural blinks, a look down at the keyboard, and one held blink) sets the threshold above the look-down level and sets the hold time. A 1-minute reading test checks for false selects and raises the hold time if a natural blink came close to it (`src/input/blink.ts`).
 
@@ -24,7 +27,9 @@ The baseline mode uses the same workspace with fixed category menus and the scan
 
 During a test task in Tier 0 or Tier 1, the header shows the baseline count for the same task next to the live count: the measured median when the log has one, else the simulated best case.
 
-`npm run simulate` runs a simulated user that uses only the space bar and always selects the correct item. Its counts are the lowest possible for this design. They are not results from people. On 29 November, the median was 16 signals for the baseline and 3.5 signals for Tier 0.
+`npm run simulate` runs a simulated user that uses only the space bar and always selects the correct item. Its counts are the lowest possible for this design. They are not results from people. On 29 November, the median was 16 signals for the baseline and 3 signals for Tier 0.
+
+A scanning user pays in seconds, because each item waits for the highlight. At a 300 ms step, Tier 0 takes less time than the baseline on 9 of the 10 tasks. Task 6 (archive a read email) takes 3.3 s against 2.6 s, because the goal is not in the predictions and "Something else" adds one select before the groups.
 
 ### Demo scenarios
 

@@ -36,6 +36,8 @@ export type Settings = {
   caregiverName: string
   /** Up to 3 phrases of the user. They come first in the replies to the caregiver. */
   phrases: string[]
+  /** The ntfy topic of the paired phone. "Call for help" also alerts this phone. Empty means no phone. */
+  alertTopic: string
   /** Shows the test session, the results, the model test, the scenario, the mode, and the tester fields. */
   testMode: boolean
   mode: Mode
@@ -63,6 +65,7 @@ export const DEFAULTS: Settings = {
   userName: '',
   caregiverName: '',
   phrases: [],
+  alertTopic: '',
   testMode: false,
   mode: 'tier0',
   tester: '',

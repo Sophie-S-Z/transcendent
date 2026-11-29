@@ -128,7 +128,8 @@ export function intents(ws: Workspace, counts: Counts): { a: Intent; s: number }
     for (const a of validActions(state)) {
       if (NO_GOAL.includes(a.verb) || !waits(ws, a)) continue
       const s = total(state, a, counts) - STEP_COST * path.length
-      const key = `${a.app}:${a.target}`
+      // An action on the app itself, such as a new note or a search, has no item, so its goal is its key.
+      const key = a.target === a.app ? goalId(a) : `${a.app}:${a.target}`
       if (s > (found.get(key)?.s ?? -Infinity)) found.set(key, { a: asIntent(state, a, path), s })
     }
   })
