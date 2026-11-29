@@ -1,4 +1,4 @@
-// Pure parts of the page reader: the fixed actions, card-field detection, the groups, and the log.
+// Pure parts of the page reader: the fixed actions, card-field detection, and the groups.
 // The content script and the side panel both use them. No DOM access here, so tests run in node.
 
 import type { Region, Risk } from '../src/core/actions'
@@ -36,8 +36,4 @@ export const GROUPS: [string, (a: PageAction) => boolean][] = [
   ['Scroll and move', (a) => allowedWithPayments(a.kind)],
   ['Send, buy, or delete', (a) => a.risk === 'irreversible'],
 ]
-
-/** The log keeps the newest 5,000 rows. */
-export const LOG_MAX = 5000
-export const appendLog = (log: LogRow[], row: LogRow) => [...log, row].slice(-LOG_MAX)
 

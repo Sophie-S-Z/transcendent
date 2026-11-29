@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { clip, mergeLabel, rankTier0, riskOf } from '../src/core/actions'
-import { appendLog, FIXED, isCardField, LOG_MAX, type LogRow, type PageAction } from './page'
+import { appendLog, LOG_MAX } from '../src/core/actions'
+import { FIXED, isCardField, type LogRow, type PageAction } from './page'
 
 const field = { autocomplete: '', name: '', id: '', label: '', placeholder: '' }
 const act = (id: string, patch: Partial<PageAction> = {}): PageAction => ({
