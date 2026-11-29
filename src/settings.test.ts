@@ -11,7 +11,7 @@ describe('settings', () => {
 
   it('gives the defaults when nothing is stored', () => {
     store()
-    expect(loadSettings()).toMatchObject({ camera: true, stepMs: 1200, mode: 'tier0', scenario: 'eval' })
+    expect(loadSettings()).toMatchObject({ camera: true, stepMs: 1200, mode: 'tier0', scenario: 'eval', tourSeen: false })
   })
 
   it('fills keys that an older version did not save', () => {

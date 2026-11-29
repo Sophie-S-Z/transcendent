@@ -401,6 +401,31 @@ html[data-highlight-style='outline'] .card[data-highlight][data-closed] {
   background: color-mix(in oklch, var(--color-surface), var(--color-accent) 16%);
 }
 
+/* The light ring of the tour. Its huge shadow dims the rest of the screen. With no target, it is a point at the center. */
+.tour-spot {
+  position: fixed;
+  z-index: 40;
+  pointer-events: none;
+  border-radius: calc(var(--radius-outer) + 8px);
+  box-shadow:
+    0 0 0 0 transparent,
+    0 0 0 200vmax color-mix(in oklch, var(--color-bg), transparent 22%);
+  transition:
+    top var(--dur-large) var(--ease-enter),
+    left var(--dur-large) var(--ease-enter),
+    width var(--dur-large) var(--ease-enter),
+    height var(--dur-large) var(--ease-enter),
+    box-shadow var(--dur-large) linear;
+  &[data-on] {
+    box-shadow:
+      0 0 0 3px var(--color-accent),
+      0 0 0 200vmax color-mix(in oklch, var(--color-bg), transparent 22%);
+  }
+}
+.tour-card:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 3px;
+}
 /* Squircle corners where the browser draws them. Others keep the round corners. */
 @supports (corner-shape: squircle) {
   .card,
