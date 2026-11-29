@@ -18,7 +18,7 @@ All processing occurs in the browser. No camera frame and no workspace content l
 
 ## Why it matters
 
-<!-- Add one or two true sentences here on why you started Transcendent. -->
+I read that many people who can move only one muscle still type one letter at a time, often at one word per minute or less. I started Transcendent so that a short reply to someone they love can take three blinks.
 
 Some people can move only one muscle. ALS, a high spinal cord injury, a stroke, or cerebral palsy can take away speech and hand control. About 30,000 people in the United States live with ALS alone ([CDC, 2018 data](https://cdc.gov/als/media/pdfs/2024/05/FAQS-Prevalence-2018.pdf)).
 
