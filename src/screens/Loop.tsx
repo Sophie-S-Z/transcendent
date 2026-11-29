@@ -410,7 +410,7 @@ export function Loop({
               {keyboard.signals} <span className="font-sans text-base">{keyboard.label}</span>
             </p>
           )}
-          {settings.camera && <video ref={videoRef} muted playsInline className="glass h-16 -scale-x-100 rounded-inner" />}
+          {settings.camera && <video ref={videoRef} muted playsInline className="glass h-16 w-21 -scale-x-100 rounded-inner object-cover" />}
           <button onClick={onExit} className="btn btn-ghost min-h-11">
             Exit
           </button>

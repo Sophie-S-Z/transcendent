@@ -46,7 +46,7 @@ export function Results({ records, onClose }: { records: TaskRecord[]; onClose: 
       </header>
 
       {records.length === 0 ? (
-        <p className="text-body">No tasks yet. Turn on Test mode and start a test session.</p>
+        <p className="text-body">No tasks yet. Select “Start test session” on the setup screen to record one.</p>
       ) : (
         <>
           {summaries.length > 0 && (

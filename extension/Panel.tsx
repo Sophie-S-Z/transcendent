@@ -449,7 +449,7 @@ function Scan({ tab, origin, settings }: { tab: Tab; origin: string | null; sett
     <section className="flex flex-col gap-4">
       {(settings.camera || status === 'error') && (
         <div className="flex items-center gap-3 text-base text-muted">
-          {settings.camera && status !== 'error' && <video ref={videoRef} muted playsInline className="h-12 -scale-x-100 rounded-[8px] bg-surface" />}
+          {settings.camera && status !== 'error' && <video ref={videoRef} muted playsInline className="h-12 w-16 -scale-x-100 rounded-[8px] bg-surface object-cover" />}
           {settings.camera && status === 'loading' && <span>The camera is starting. Keys work now.</span>}
           {status === 'error' && (
             <>

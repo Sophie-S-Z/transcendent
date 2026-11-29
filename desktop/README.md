@@ -1,11 +1,11 @@
 # Transcendent Switch
 
-Transcendent Switch turns one held blink into one key press for the whole computer. On Windows, the key drives the On-Screen Keyboard in scan mode. Then you can use any app with blinks only.
+Transcendent Switch turns one held blink into one key press for the whole computer. On Windows, the key drives the On-Screen Keyboard in scan mode. On macOS, the key drives Switch Control. Then you can use any app with blinks only.
 
 The app has two modes. Select "Switch" or "Predict" at the top of the window. Switch mode is the default.
 
 - Switch mode sends one key press for each held blink.
-- Predict mode reads the app that you use and shows its next actions. Predict mode needs Windows.
+- Predict mode reads the app that you use and shows its next actions. Predict mode needs Windows. On macOS, the "Predict" button is off.
 
 The app uses the camera on your computer. No camera frame and no app content leaves the computer.
 
@@ -125,21 +125,65 @@ Do not test Predict mode with a person with a motor impairment yet. First get fe
 
 ## Build
 
-The workflow `.github/workflows/desktop.yml` builds the Windows installers. To build on a Windows computer:
+The workflow `.github/workflows/desktop.yml` builds the Windows installers and the macOS disk image. To build on a Windows computer:
 
 ```sh
 npm ci
 npm run build:desktop
 cd desktop
-npx --yes @tauri-apps/cli@2.12.4 build
+npx --yes @tauri-apps/cli@2.12.4 build --bundles msi,nsis
 ```
+
+To build on a Mac, use `--bundles dmg` in the last command.
 
 The installers are in `desktop/src-tauri/target/release/bundle`.
 
-The workflow also runs `cargo clippy` and `cargo test` on Windows. The UI Automation code compiles only on Windows.
+The workflow also runs `cargo clippy` and `cargo test` on Windows and on macOS. The UI Automation code compiles only on Windows.
 
 ## macOS
 
-macOS: not built yet. Switch Control can use the same key; a person must test it on a Mac.
+Nobody tested the macOS app on a Mac yet. The workflow builds it, but a person must test it on a Mac before you give it to a user.
 
-Predict mode does not read macOS apps. The macOS Accessibility reader is not built, because no Mac is available for a test.
+Predict mode does not read macOS apps. The macOS Accessibility reader is not built, because no Mac is available for a test. Use Switch mode with Switch Control.
+
+### Install on macOS
+
+1. Open the "Desktop app" workflow run in GitHub Actions.
+2. Download the artifact "transcendent-switch-macos".
+3. Extract the ZIP file and open the `.dmg` file.
+4. Drag Transcendent Switch to the Applications folder.
+5. The app has no signature, so macOS blocks it. In Applications, right-click Transcendent Switch and select "Open". Then select "Open" again.
+6. If macOS still blocks the app, open System Settings > Privacy & Security. Find the message about Transcendent Switch and select "Open Anyway".
+
+The workflow builds the app for the chip of the GitHub runner, which is Apple silicon. An Intel Mac cannot run this build.
+
+### Allow the camera on macOS
+
+1. Open Transcendent Switch.
+2. macOS asks for the camera. Select "Allow".
+3. If the camera does not start, open System Settings > Privacy & Security > Camera.
+4. Turn on Transcendent Switch.
+5. Close and open the app again.
+
+### Allow the key press on macOS
+
+macOS lets an app send a key only with the Accessibility permission.
+
+1. Hold a blink once. macOS asks for the Accessibility permission. If the app shows "The key was not sent", do the next steps.
+2. Open System Settings > Privacy & Security > Accessibility.
+3. Turn on Transcendent Switch. If it is not in the list, select "+" and add it from Applications.
+4. Close and open the app again.
+
+### Turn on Switch Control
+
+1. Open System Settings > Accessibility > Switch Control.
+2. Turn on "Switch Control".
+3. Select "Switches", then select "+" to add a switch.
+4. Select "Keyboard", then press Space. Name the switch, for example "Blink".
+5. Set the action of the switch to "Select".
+6. Turn on "Auto scanning".
+7. Set the scan time. Start with a slow speed.
+
+Make sure that "Key to send" in Transcendent Switch is the same key as the Switch Control switch.
+
+Do the Notepad test with TextEdit instead of Notepad. Save with Command and S.

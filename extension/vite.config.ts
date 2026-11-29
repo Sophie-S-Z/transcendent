@@ -11,7 +11,10 @@ const manifest = {
   name: 'Transcendent',
   version: '0.1.0',
   description: 'Use web pages with one signal: a held blink or any key. The camera and the page stay on this laptop.',
-  action: { default_title: 'Open Transcendent' },
+  // The side panel API needs Chrome 114.
+  minimum_chrome_version: '114',
+  icons: { 16: 'icons/icon-16.png', 48: 'icons/icon-48.png', 128: 'icons/icon-128.png' },
+  action: { default_title: 'Open Transcendent', default_icon: { 16: 'icons/icon-16.png', 48: 'icons/icon-48.png' } },
   background: { service_worker: 'background.js', type: 'module' },
   side_panel: { default_path: 'sidepanel.html' },
   permissions: ['activeTab', 'scripting', 'sidePanel', 'storage'],
@@ -20,7 +23,7 @@ const manifest = {
   content_security_policy: { extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" },
 }
 
-// Writes the manifest, copies the MediaPipe files and the face model, and builds the content script as one classic script,
+// Writes the manifest, copies the icons, the MediaPipe files, and the face model, and builds the content script as one classic script,
 // because executeScript cannot load modules.
 const extension: Plugin = {
   name: 'extension',
@@ -30,6 +33,7 @@ const extension: Plugin = {
   },
   async closeBundle() {
     for (const dir of ['mediapipe', 'models']) cpSync(`public/${dir}`, `${root}/dist/${dir}`, { recursive: true })
+    cpSync(`${root}/icons`, `${root}/dist/icons`, { recursive: true })
     await build({
       configFile: false,
       root,

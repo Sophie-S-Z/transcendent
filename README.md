@@ -6,7 +6,15 @@ All processing occurs in the browser. No camera frame and no workspace content l
 
 Live app: https://sophie-s-z.github.io/transcendent/
 
+Privacy: see the [privacy policy](PRIVACY.md).
+
 New to the app? Read the [Getting Started Guide](GETTING_STARTED.md).
+
+## Why it matters
+
+Some people can move only one muscle. ALS, a high spinal cord injury, a stroke, or cerebral palsy can take away speech and hand control. About 30,000 people in the United States live with ALS alone ([CDC, 2018 data](https://cdc.gov/als/media/pdfs/2024/05/FAQS-Prevalence-2018.pdf)).
+
+Their usual tool is a switch that scans a keyboard one letter at a time. For these systems, "rates of 1 wpm and lower are common" ([arXiv 1712.10073](https://ar5iv.arxiv.org/html/1712.10073)). Transcendent asks for one choice per action in place of one choice per letter. In the simulated test below, an 8-word reply took 83 signals on the scanning keyboard and 3 with Transcendent.
 
 ## How it works
 
@@ -64,16 +72,16 @@ The extension runs the same loop on real web pages. A page reader lists the visi
 - Each action goes to a log on the device. The log keeps the newest 5,000 actions. The panel can export or delete it.
 - Tier 0 ranks the page actions. The extension has no Tier 1 model, because Chrome Web Store rules forbid code that loads from the web, and WebLLM loads its model library from GitHub. The end-to-end test checks that the package holds no such code.
 
-To load it, run `npm run build:extension`. Open `chrome://extensions`, turn on Developer mode, select "Load unpacked", and select `extension/dist`. The demo sites for the Phase 1 gate are in `public/demo-sites` (mail, video, shop). `npm run test:extension` runs the end-to-end test, which includes hostile pages with hidden and fake buttons.
+To load it, run `npm run build:extension`. Open `chrome://extensions`, turn on Developer mode, select "Load unpacked", and select `extension/dist`. The demo sites for the Phase 1 gate are in `public/demo-sites` (mail, video, shop). `npm run test:extension` runs the end-to-end test, which includes hostile pages with hidden and fake buttons. `extension/STORE.md` has the Chrome Web Store listing and the upload steps.
 
-## Windows app (Phases 3 and 4)
+## Desktop app for Windows and macOS (Phases 3 and 4)
 
 A small Tauri app has two modes (`desktop/`):
 
-- **Switch:** one held blink sends one Space key press to the whole system. The Windows On-Screen Keyboard in scan mode then controls any app.
-- **Predict:** the app reads the controls of the app in front with Windows UI Automation. The same Tier 0 rules as the extension rank them (`src/core/actions.ts`), and one held blink runs the highlighted control. It never types into a password field.
+- **Switch:** one held blink sends one Space key press to the whole system. The Windows On-Screen Keyboard in scan mode, or Switch Control on macOS, then controls any app.
+- **Predict (Windows only):** the app reads the controls of the app in front with Windows UI Automation. The same Tier 0 rules as the extension rank them (`src/core/actions.ts`), and one held blink runs the highlighted control. It never types into a password field.
 
-See `desktop/README.md`. The "Desktop app" GitHub workflow lints and tests the Rust code on Windows and builds the Windows installer. The macOS version is not built.
+See `desktop/README.md`. The "Desktop app" GitHub workflow lints and tests the Rust code on Windows and macOS. It builds the Windows installers and a macOS disk image. Nobody tested the macOS app on a Mac yet.
 
 ## Run
 
