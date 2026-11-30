@@ -2,8 +2,7 @@
 
 **One held blink, one whole task.** Transcendent lets a person who can move only one muscle use a computer. A webcam sees a held blink, and any key or assistive switch works too. In place of one letter at a time, the app offers the next whole action, such as "Reply to Mom", and one signal confirms it.
 
-**[Try it now](https://sophie-s-z.github.io/transcendent/)** (press the space bar in place of a blink) · [Download for Windows, Mac and Chrome](https://github.com/Sophie-S-Z/transcendent/releases/latest) · [Getting Started Guide](GETTING_STARTED.md) · [Privacy policy](PRIVACY.md)
-<!-- Add the demo video link here: · [Demo video](https://youtu.be/...) -->
+**[Try it now](https://sophie-s-z.github.io/transcendent/)** (press the space bar in place of a blink) · [Download for Windows, Mac and Chrome](https://github.com/Sophie-S-Z/transcendent/releases/latest) · [Getting Started Guide](GETTING_STARTED.md) · [Privacy policy](PRIVACY.md) · [Video Demo](https://youtu.be/hrUCBFja1Wc)
 
 ![The Transcendent home screen. The lit card at the top is the next predicted action. Smaller cards below offer Reply to Mom, Say aloud, Message Sam, and Call for help.](docs/screenshot.jpg)
 
